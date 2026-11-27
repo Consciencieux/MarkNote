@@ -4,7 +4,7 @@
 
 ## 1.2.1
 
-- LaTeX 文稿可离线预览简单的 TikZ 图和已授权的本地图片。无法绘制的 TikZ 图会显示源码。用 `\includegraphics` 插入的图片可设置宽度和居中。[功能目录](docs/FEATURES.md)
+- LaTeX 文稿可离线预览简单的 TikZ 图和已授权的本地图片。TikZ 图只绘制出一部分时会提示，无法绘制时显示源码。用 `\includegraphics` 插入的图片可设置宽度和居中。[功能目录](docs/FEATURES.md)
 - 修复手机和平板冷启动时图标显示为方形的问题。
 
 ## 1.2.0
