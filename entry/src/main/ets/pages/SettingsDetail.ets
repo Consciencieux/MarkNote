@@ -5,6 +5,7 @@ import { pageScroll, pageScrollWithSectionHeader } from './PageScrollPolicy';
 import { SettingsGroupStyle, SettingsListRow } from './SettingsListRow';
 import { SettingsReadingFrame } from './SettingsReadingFrame';
 import { CODE_THEME_VALUES, LANGUAGE_VALUES, THEME_VALUES, codeThemeLabel, languageLabel, themeLabel } from './SettingsView';
+import { AppText } from '../i18n/AppText';
 import { LocalState } from '../storage/LocalState';
 import { cachedLicenseText, loadLicenseText, splitLicenseText } from './LicenseText';
 import { bodyText, sectionTitle } from './TextRoles';
@@ -174,7 +175,7 @@ export struct SettingsDetail {
   @Builder
   private FramedColumn() {
     SettingsReadingFrame() {
-      Column({ space: $r('sys.float.padding_level8') }) {
+      Column({ space: this.section === 'help' ? $r('sys.float.padding_level16') : $r('sys.float.padding_level8') }) {
         if (this.section === 'help') {
           this.HelpSection($r('app.string.help_open_title'), $r('app.string.help_open_body'))
           this.HelpSection($r('app.string.help_edit_title'), $r('app.string.help_edit_body'))
@@ -204,9 +205,17 @@ export struct SettingsDetail {
 
   @Builder
   private HelpSection(title: Resource, body: Resource) {
-    Column({ space: $r('sys.float.padding_level4') }) {
+    // 标题与首段留 16vp，正文段间留 24vp，小节间留 32vp。
+    // https://developer.huawei.com/consumer/cn/doc/design-guides/interval-parameter-0000002562577161/
+    Column({ space: $r('sys.float.padding_level8') }) {
       Text(title).attributeModifier(sectionTitle)
-      this.Paragraph(body)
+      Column({ space: $r('sys.float.padding_level12') }) {
+        ForEach(AppText.text(body).split('\n\n'), (paragraph: string) => {
+          this.Paragraph(paragraph)
+        })
+      }
+      .alignItems(HorizontalAlign.Start)
+      .width('100%')
     }
     .alignItems(HorizontalAlign.Start)
     .width('100%')
