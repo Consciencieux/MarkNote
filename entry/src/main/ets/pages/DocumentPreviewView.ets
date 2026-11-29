@@ -162,6 +162,7 @@ export struct DocumentPreviewView {
       svgRejected: AppText.text($r('app.string.preview_svg_rejected')),
       mathFailed: AppText.text($r('app.string.preview_math_failed')),
       tikzFailed: AppText.text($r('app.string.preview_tikz_failed')),
+      tikzIncomplete: AppText.text($r('app.string.preview_tikz_incomplete')),
       imageName: AppText.text($r('app.string.preview_image_name')),
       imageSlot: AppText.text($r('app.string.preview_image_slot'))
     };

@@ -1,4 +1,5 @@
 import TikzWorker from './tikz.worker.ts?worker&inline';
+import type { TikzRenderResult } from './tikz.worker.ts';
 import { previewText } from '../preview-text.ts';
 import { isolateSvg, sanitizeSvg } from './svg.ts';
 
@@ -18,14 +19,20 @@ function showSource({ block, source }: Picture): void {
   block.replaceChildren(message, pre);
 }
 
-function showPicture(picture: Picture, svg: unknown): void {
-  if (typeof svg === 'string') {
+function showPicture(picture: Picture, result: TikzRenderResult | null): void {
+  if (result) {
     try {
-      picture.block.innerHTML = sanitizeSvg(svg);
+      picture.block.innerHTML = sanitizeSvg(result.svg);
       const image = picture.block.querySelector('svg');
       if (image) {
         image.setAttribute('aria-label', 'TikZ');
         isolateSvg(picture.block);
+        if (result.incomplete) {
+          const message = document.createElement('p');
+          message.className = 'placeholder';
+          message.textContent = previewText().tikzIncomplete;
+          picture.block.prepend(message);
+        }
         return;
       }
     } catch {
@@ -51,9 +58,9 @@ export function paintTikz(root: HTMLElement, sources: string[]): (() => void) | 
   let pending: Picture | undefined;
   let timer: number | undefined;
 
-  function finish(svg: unknown): void {
+  function finish(result: TikzRenderResult | null): void {
     window.clearTimeout(timer);
-    if (pending) showPicture(pending, svg);
+    if (pending) showPicture(pending, result);
     pending = undefined;
     drawNext();
   }
@@ -85,7 +92,7 @@ export function paintTikz(root: HTMLElement, sources: string[]): (() => void) | 
     if (!worker) {
       try {
         const active = new TikzWorker();
-        active.onmessage = (event: MessageEvent): void => {
+        active.onmessage = (event: MessageEvent<TikzRenderResult | null>): void => {
           if (worker === active) finish(event.data);
         };
         active.onerror = (): void => {
