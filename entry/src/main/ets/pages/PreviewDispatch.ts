@@ -10,6 +10,8 @@ export interface PreviewCopy {
   svgInvalid: string;
   svgRejected: string;
   mathFailed: string;
+  tikzFailed: string;
+  tikzIncomplete: string;
   imageName: string;
   imageSlot: string;
 }

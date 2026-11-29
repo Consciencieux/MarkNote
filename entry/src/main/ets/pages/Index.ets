@@ -157,7 +157,10 @@ struct Index {
       if (!this.disposed && sortEpoch === this.sortEpoch) this.sortOrder = storedSort;
       void this.refreshRecentTimes(this.recents);
       const storedTheme = await LocalState.readTheme(this.context);
-      if (!this.disposed && themeEpoch === this.themeEpoch) this.changeTheme(storedTheme, false);
+      // 冷启动已默认跟随系统，重复设置会触发一次界面资源更新。
+      if (!this.disposed && themeEpoch === this.themeEpoch && storedTheme !== 'system') {
+        this.changeTheme(storedTheme, false);
+      }
       const languageEpoch = this.languageEpoch;
       const storedLanguage = await LocalState.readLanguage(this.context);
       if (!this.disposed && languageEpoch === this.languageEpoch) {

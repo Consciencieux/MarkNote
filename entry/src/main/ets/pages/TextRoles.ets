@@ -1,14 +1,14 @@
 /**
  * 字号、字重和颜色按角色取系统资源，页面不再各自写数字。
- * 长文用正文大号；小节标题比正文大一档。行高不另写，由系统按字号计算。
+ * 长文用 Body_L，小节标题用 Title_S，行高由系统按字号计算。
  * https://developer.huawei.com/consumer/cn/doc/doccenter-ux-design/typography-0000002622688363
- * 资源名来自当前 SDK 的 sys.float：Body_L、Body_M、Subtitle_L、Subtitle_M、Subtitle_S、Title_M。
+ * 资源名来自当前 SDK 的 sys.float：Body_L、Subtitle_M、Subtitle_S、Title_S、Title_M。
  */
 
 export class BodyTextStyle implements AttributeModifier<TextAttribute> {
   applyNormalAttribute(instance: TextAttribute): void {
     instance.fontSize($r('sys.float.Body_L'))
-      .fontWeight(FontWeight.Regular)
+      .fontWeight(FontWeight.Medium)
       .fontColor($r('sys.color.font_primary'))
       .textAlign(TextAlign.Start);
   }
@@ -16,8 +16,8 @@ export class BodyTextStyle implements AttributeModifier<TextAttribute> {
 
 export class SectionTitleStyle implements AttributeModifier<TextAttribute> {
   applyNormalAttribute(instance: TextAttribute): void {
-    instance.fontSize($r('sys.float.Subtitle_L'))
-      .fontWeight(FontWeight.Medium)
+    instance.fontSize($r('sys.float.Title_S'))
+      .fontWeight(FontWeight.Bold)
       .fontColor($r('sys.color.font_primary'))
       .textAlign(TextAlign.Start);
   }

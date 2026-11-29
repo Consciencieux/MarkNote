@@ -11,7 +11,7 @@ MarkNote 可以新建文稿，通过系统文件选择器或文件管理器打�
 | Markdown（`.md`、`.markdown`） | 渲染 Markdown、表格、代码围栏、数学公式和 SVG 代码围栏 |
 | 纯文本（`.txt`） | 显示原文，保留空格、换行和缩进 |
 | SVG（`.svg`） | 清理后显示静态图形 |
-| LaTeX（`.tex`） | 预览常见文稿内容和数学公式，不执行 TeX 引擎或编译 PDF |
+| LaTeX（`.tex`） | 预览常见文稿内容、数学公式、本地图片和简单的 TikZ 图，不执行 TeX 引擎或编译 PDF |
 
 文件读写支持 UTF-8、UTF-16 LE/BE 和 GB18030。保存时保留原编码、BOM，以及 LF、CRLF 和 CR 换行，并在写入前检查外部修改。详细行为和限制见[功能目录](docs/FEATURES.md)。
 
