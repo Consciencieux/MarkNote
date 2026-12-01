@@ -16,6 +16,7 @@ export function settingTitle(section: string): Resource {
   if (section === 'project-license') return $r('app.string.settings_project_license');
   if (section === 'licenses') return $r('app.string.settings_third_party');
   if (section === 'help') return $r('app.string.settings_help');
+  if (section === 'feedback') return $r('app.string.settings_feedback');
   return $r('app.string.settings_about');
 }
 
@@ -60,7 +61,6 @@ export struct SettingsView {
   @StorageLink('marknote_language') language: string = 'default';
   @StorageLink('marknote_code_theme') codeTheme: string = 'github';
   onOpen: (section: string) => void = (_section: string): void => {};
-  onFeedback: () => void = (): void => {};
 
   build() {
     List({ spaceWidth: $r('sys.float.padding_level6'), scroller: this.scroller }) {
@@ -91,7 +91,7 @@ export struct SettingsView {
         SettingsListRow({ title: $r('app.string.settings_help'), showArrow: true,
           onSelect: (): void => this.onOpen('help') })
         SettingsListRow({ title: $r('app.string.settings_feedback'), showArrow: true,
-          onSelect: this.onFeedback })
+          onSelect: (): void => this.onOpen('feedback') })
       }.attributeModifier(this.groupStyle)
       ListItemGroup({ style: ListItemGroupStyle.CARD }) {
         SettingsListRow({ title: $r('app.string.settings_privacy'), showArrow: true,

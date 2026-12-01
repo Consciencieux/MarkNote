@@ -48,7 +48,7 @@ class LicenseChunks implements IDataSource {
 }
 
 /**
- * 设置的内容页，按 section 渲染外观、隐私说明、许可证、关于或使用帮助。
+ * 设置的内容页，按 section 渲染。
  *
  * 标题栏和返回键由外层 HdsNavDestination 提供，这里只排内容。设置通过 HdsNavigation 路由展示，
  * 见 Index 里 Destination 的说明。
@@ -76,6 +76,8 @@ export struct SettingsDetail {
   onOpen: (section: string) => void = (_section: string): void => {};
   onOpenProject: () => void = (): void => {};
   onOpenPrivacyPolicy: () => void = (): void => {};
+  onOpenIssues: () => void = (): void => {};
+  onOpenFeedbackEmail: () => void = (): void => {};
   onChooseTheme: (choice: string) => void = (_choice: string): void => {};
   onChooseLanguage: (choice: string) => void = (_choice: string): void => {};
 
@@ -249,6 +251,13 @@ export struct SettingsDetail {
             SettingsListRow({ title: languageLabel(choice), selected: this.language === choice,
               onSelect: (): void => this.onChooseLanguage(choice) })
           }, (choice: string) => `${this.language}:${choice}`)
+        }.attributeModifier(this.groupStyle)
+      } else if (this.section === 'feedback') {
+        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+          SettingsListRow({ title: $r('app.string.feedback_github'), showArrow: true,
+            onSelect: this.onOpenIssues })
+          SettingsListRow({ title: $r('app.string.feedback_email'), showArrow: true,
+            onSelect: this.onOpenFeedbackEmail })
         }.attributeModifier(this.groupStyle)
       } else if (this.section === 'license-list') {
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {

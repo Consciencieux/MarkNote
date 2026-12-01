@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 设置中的「问题与建议」新增 GitHub 反馈入口，同时可发送邮件。
+
 ## 1.2.1
 
 - LaTeX 文稿可离线预览简单的 TikZ 图和已授权的本地图片。TikZ 图只画出一部分时，预览会标明不完整；无法绘制时显示源码。用 `\includegraphics` 插入的图片可设置宽度和居中。[功能目录](docs/FEATURES.md)

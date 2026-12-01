@@ -15,7 +15,8 @@ export struct SettingsPage {
   onOpen: (section: string) => void = (_section: string): void => {};
   onOpenProject: () => void = (): void => {};
   onOpenPrivacyPolicy: () => void = (): void => {};
-  onFeedback: () => void = (): void => {};
+  onOpenIssues: () => void = (): void => {};
+  onOpenFeedbackEmail: () => void = (): void => {};
   onBack: () => void = (): void => {};
   onChooseTheme: (choice: string) => void = (_choice: string): void => {};
   onChooseLanguage: (choice: string) => void = (_choice: string): void => {};
@@ -30,7 +31,7 @@ export struct SettingsPage {
       if (this.section === 'settings') {
         SettingsView({
           scroller: this.scroller, theme: $theme,
-          onOpen: this.onOpen, onFeedback: this.onFeedback
+          onOpen: this.onOpen
         })
       } else {
         SettingsDetail({
@@ -38,6 +39,7 @@ export struct SettingsPage {
           version: this.version,
           onOpen: this.onOpen, onOpenProject: this.onOpenProject,
           onOpenPrivacyPolicy: this.onOpenPrivacyPolicy,
+          onOpenIssues: this.onOpenIssues, onOpenFeedbackEmail: this.onOpenFeedbackEmail,
           onChooseTheme: this.onChooseTheme, onChooseLanguage: this.onChooseLanguage
         })
       }
