@@ -1,6 +1,12 @@
 # MarkNote
 
-MarkNote 是 HarmonyOS 上的本地文稿编辑器。应用使用 ArkUI 提供导航和编辑功能，使用 ArkWeb 渲染离线预览。
+[![HarmonyOS API 26](https://img.shields.io/badge/HarmonyOS-API_26-blue)](https://developer.huawei.com/consumer/cn/app)
+[![ArkTS](https://img.shields.io/badge/ArkTS-%E2%9C%93-orange)](https://developer.huawei.com/consumer/cn/arkts/)
+[![Release](https://img.shields.io/github/v/release/Consciencieux/MarkNote)](https://github.com/Consciencieux/MarkNote/releases/latest)
+[![GPL-3.0-only](https://img.shields.io/badge/License-GPL--3.0--only-blue)](LICENSE)
+[![Download on AppGallery](https://img.shields.io/badge/Download-AppGallery-green)](https://appgallery.huawei.com/app/detail?id=com.zhouyi.marknote)
+
+MarkNote 是一款采用 ArkUI 原生组件和沉浸光感的 HarmonyOS 文稿编辑器，支持离线编辑和预览 Markdown、LaTeX、SVG 和纯文本。
 
 ## 功能
 
