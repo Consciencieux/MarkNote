@@ -105,17 +105,17 @@ export class DocumentShare {
   }
 
   private static fileType(filename: string): string {
-    let type: string = uniformTypeDescriptor.UniformDataType.FILE;
     const dot = filename.lastIndexOf('.');
-    if (dot >= 0) {
+    if (dot >= 0 && dot < filename.length - 1) {
       try {
-        type = uniformTypeDescriptor.getUniformDataTypeByFilenameExtension(
-          filename.substring(dot).toLowerCase(), uniformTypeDescriptor.UniformDataType.FILE) || type;
+        // Text and image types belong to the content hierarchy, not to general.file.
+        const type = uniformTypeDescriptor.getUniformDataTypeByFilenameExtension(filename.substring(dot).toLowerCase());
+        if (type && !type.startsWith('flex.')) return type;
       } catch {
-        // Unknown extensions are shared as generic files.
+        // An invalid extension can still be shared as a file attachment.
       }
     }
-    return type;
+    return uniformTypeDescriptor.UniformDataType.FILE;
   }
 
   private static async snapshot(directory: string, index: number,
