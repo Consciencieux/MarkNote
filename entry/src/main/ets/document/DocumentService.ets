@@ -1,6 +1,7 @@
 import { common } from '@kit.AbilityKit';
 import { copyInfo, DocumentInfo, DraftSnapshot, Heading, RecoveryData, documentOutline } from '../model/Document';
 import { DocumentFiles, FileContents } from '../storage/DocumentFiles';
+import { DocumentDirectory } from '../storage/DocumentDirectory';
 import { DraftCoordinator } from './DraftCoordinator';
 import { DocumentFormat, FormatRegistry } from './FormatRegistry';
 import { AppText } from '../i18n/AppText';
@@ -17,6 +18,8 @@ export class DocumentSession {
   source: string = '';
   savedText: string = '';
   lineEndings: string = '';
+  /** Private opens stay out of recent history and draft recovery until converted or saved as a copy. */
+  privateMode: boolean = false;
 
   editing: boolean = false;
   writeUncertain: boolean = false;
@@ -120,6 +123,7 @@ export class DocumentService {
     session.lineEndings = endings;
     session.source = text;
     session.revision++;
+    if (session.privateMode) return true;
     if (!session.isDirty() && !session.writeUncertain) DocumentService.releaseDraft(session);
     else DocumentService.scheduleDraft(session);
     return true;
@@ -130,13 +134,14 @@ export class DocumentService {
   }
 
   /** Drop the previous recovery file before publishing another session. */
-  static async startNew(id: string): Promise<boolean> {
+  static async startNew(id: string, suggestedName: string = '', directoryUri: string = ''): Promise<boolean> {
     if (DocumentService.session.fileOperation !== 'idle') return false;
     if (!await DocumentService.abandonCurrentRecovery()) return false;
     if (DocumentService.session.fileOperation !== 'idle') return false;
     const format = FormatRegistry.byId(id);
     const info = new DocumentInfo();
-    info.name = FormatRegistry.defaultName(format);
+    info.name = suggestedName.length > 0 ? suggestedName : FormatRegistry.defaultName(format);
+    info.suggestedDirectoryUri = directoryUri;
     info.formatId = format.id;
     const session = new DocumentSession(DocumentService.allocateId());
     session.info = info;
@@ -153,7 +158,8 @@ export class DocumentService {
    * strictType rejects system requests whose filename and declared type are both unknown.
    */
   static async openUri(uri: string, declaredType: string, writeRequested: boolean,
-    strictType: boolean, beforeAdopt: (() => Promise<boolean>) | null = null, encoding: string = ''): Promise<boolean> {
+    strictType: boolean, beforeAdopt: (() => Promise<boolean>) | null = null, encoding: string = '',
+    privateMode: boolean = false): Promise<boolean> {
     if (DocumentService.session.fileOperation !== 'idle') return false;
     const hinted = FormatRegistry.resolve(fileNameFromUri(uri), declaredType, !strictType);
     let access = await DocumentFiles.prepare(uri, writeRequested, false);
@@ -167,16 +173,17 @@ export class DocumentService {
       const resolved = FormatRegistry.resolve(loaded.info.name, declaredType, !strictType);
       if (resolved === null) throw userNotice(AppText.text($r('app.string.unsupported_format')));
       loaded.info.formatId = resolved.id;
+      loaded.info.suggestedDirectoryUri = DocumentDirectory.parentUri(uri);
       if (DocumentService.session.fileOperation !== 'idle') return false;
       if (beforeAdopt !== null && !await beforeAdopt()) return false;
       if (DocumentService.session.fileOperation !== 'idle') return false;
-      access = await DocumentFiles.prepare(uri, writeRequested);
+      access = await DocumentFiles.prepare(uri, writeRequested, !privateMode);
       loaded.info.writable = access.writable;
       loaded.info.persistent = access.persistent;
       if (DocumentService.session.fileOperation !== 'idle') return false;
       if (beforeAdopt !== null && !await beforeAdopt()) return false;
       if (DocumentService.session.fileOperation !== 'idle') return false;
-      adopted = await DocumentService.adopt(loaded);
+      adopted = await DocumentService.adopt(loaded, privateMode);
       return adopted;
     } finally {
       if (!adopted && DocumentService.current().info.uri !== uri) {
@@ -185,7 +192,7 @@ export class DocumentService {
     }
   }
 
-  static async adopt(opened: FileContents): Promise<boolean> {
+  static async adopt(opened: FileContents, privateMode: boolean = false): Promise<boolean> {
     if (DocumentService.session.fileOperation !== 'idle') return false;
     if (!await DocumentService.abandonCurrentRecovery()) return false;
     if (DocumentService.session.fileOperation !== 'idle') return false;
@@ -194,6 +201,7 @@ export class DocumentService {
     session.source = opened.text;
     session.savedText = opened.text;
     session.lineEndings = opened.info.lineEndings;
+    session.privateMode = privateMode;
     session.editing = true;
     DocumentService.session = session;
     DocumentService.activateSession(session);
@@ -208,6 +216,7 @@ export class DocumentService {
     const info = new DocumentInfo();
     info.name = draft.name;
     info.uri = draft.uri;
+    info.suggestedDirectoryUri = draft.suggestedDirectoryUri ?? '';
     info.newline = draft.newline;
     info.lineEndings = draft.lineEndings;
     info.encoding = draft.encoding;
@@ -309,6 +318,7 @@ export class DocumentService {
     const snapshotEndings = session.lineEndings;
     const baseline = session.savedText;
     const previous = session.info;
+    const wasPrivate = session.privateMode;
     const readOnly = !asNewFile && previous.uri.length > 0 && !previous.writable;
     if (!asNewFile && previous.uri.length > 0 && previous.writable && !session.isDirty() && !session.writeUncertain) {
       session.fileOperation = 'idle';
@@ -322,10 +332,10 @@ export class DocumentService {
     const oldPendingText = session.pendingWriteText;
     const oldPendingUri = session.pendingWriteUri;
     try {
-      let saveAs = asNewFile || previous.uri.length === 0 || !previous.writable;
+      let saveAs = asNewFile || wasPrivate || previous.uri.length === 0 || !previous.writable;
       let uri = saveAs ? '' : previous.uri;
       if (uri.length === 0) {
-        uri = await DocumentFiles.chooseSave(context, previous.name);
+        uri = await DocumentFiles.chooseSave(context, previous.name, previous.suggestedDirectoryUri);
         if (uri.length === 0 || DocumentService.session !== session || !session.editing) return result;
         saveAs = true;
       }
@@ -341,12 +351,14 @@ export class DocumentService {
       const prepared = await DocumentFiles.prepareWrite(context.cacheDir, target, snapshot);
       try {
         if (DocumentService.session !== session || !session.editing) return result;
-        session.writeUncertain = true;
-        session.pendingWriteText = snapshot;
-        session.pendingWriteUri = uri;
-        checkpointPrepared = true;
-        await DocumentService.checkpointRecovery(session, baseline, previous);
-        if (DocumentService.session !== session || !session.editing) return result;
+        if (!wasPrivate) {
+          session.writeUncertain = true;
+          session.pendingWriteText = snapshot;
+          session.pendingWriteUri = uri;
+          checkpointPrepared = true;
+          await DocumentService.checkpointRecovery(session, baseline, previous);
+          if (DocumentService.session !== session || !session.editing) return result;
+        }
         const sameTarget = previous.uri.length > 0 && uri === previous.uri;
         await DocumentFiles.write(target, !saveAs || sameTarget, prepared,
           (): void => { writeStarted = true; });
@@ -358,28 +370,31 @@ export class DocumentService {
       if (resolved !== null) target.formatId = resolved.id;
       session.info = target;
       session.savedText = snapshot;
+      if (wasPrivate && saveAs) session.privateMode = false;
       session.writeUncertain = false;
       session.pendingWriteText = '';
       session.pendingWriteUri = '';
       result.saved = true;
       result.sessionId = session.id;
-      let recoveryCommitted = false;
-      try {
-        // The pre-write checkpoint still points at the old baseline and possibly an old URI.
-        // Publish the verified target before attempting to remove that checkpoint.
-        await DocumentService.checkpointRecovery(session, session.savedText, session.info);
-        recoveryCommitted = true;
-      } catch (error) {
-        DocumentService.reportRecovery(session.id, error);
-        // Even a clean session must replace the stale pre-write checkpoint on retry.
-        if (DocumentService.drafts !== null) DocumentService.drafts.schedule(DocumentService.makeSnapshot(session));
-      }
-      if (recoveryCommitted && !session.isDirty()) {
+      let recoveryCommitted = wasPrivate;
+      if (!wasPrivate) {
         try {
-          const cleared = await DocumentService.clearRecovery(session, 'saved');
-          if (!cleared) DocumentService.scheduleDraft(session);
+          // The pre-write checkpoint still points at the old baseline and possibly an old URI.
+          // Publish the verified target before attempting to remove that checkpoint.
+          await DocumentService.checkpointRecovery(session, session.savedText, session.info);
+          recoveryCommitted = true;
         } catch (error) {
           DocumentService.reportRecovery(session.id, error);
+          // Even a clean session must replace the stale pre-write checkpoint on retry.
+          if (DocumentService.drafts !== null) DocumentService.drafts.schedule(DocumentService.makeSnapshot(session));
+        }
+        if (recoveryCommitted && !session.isDirty()) {
+          try {
+            const cleared = await DocumentService.clearRecovery(session, 'saved');
+            if (!cleared) DocumentService.scheduleDraft(session);
+          } catch (error) {
+            DocumentService.reportRecovery(session.id, error);
+          }
         }
       }
       result.stillDirty = session.isDirty();
@@ -418,6 +433,15 @@ export class DocumentService {
     } finally {
       if (session.fileOperation === 'save') session.fileOperation = 'idle';
     }
+  }
+
+  /** Explicitly leave private editing so the next save may write the opened original. */
+  static convertPrivateToNormal(): boolean {
+    const session = DocumentService.session;
+    if (!session.editing || !session.privateMode || session.fileOperation !== 'idle') return false;
+    session.privateMode = false;
+    DocumentService.scheduleDraft(session);
+    return true;
   }
 
   static async moveToTrash(): Promise<DeleteResult> {
@@ -497,7 +521,7 @@ export class DocumentService {
   }
 
   private static scheduleDraft(session: DocumentSession): void {
-    if (DocumentService.drafts === null || !session.editing) return;
+    if (DocumentService.drafts === null || !session.editing || session.privateMode) return;
     if (!session.isDirty() && !session.writeUncertain) return;
     DocumentService.drafts.schedule(DocumentService.makeSnapshot(session));
   }
@@ -524,6 +548,7 @@ export class DocumentService {
     const data = new RecoveryData();
     data.name = session.info.name;
     data.uri = session.info.uri;
+    data.suggestedDirectoryUri = session.info.suggestedDirectoryUri;
     data.text = session.source;
     data.savedText = session.savedText;
     data.newline = session.info.newline;

@@ -3,6 +3,7 @@ import { picker, fileIo, fileShare } from '@kit.CoreFileKit';
 import { openScratchFile } from './FileBytes';
 import { fileManagerService } from '@kit.FileManagerServiceKit';
 import { DocumentInfo } from '../model/Document';
+import { DocumentDirectory } from './DocumentDirectory';
 import { FormatRegistry } from '../document/FormatRegistry';
 import { AppText } from '../i18n/AppText';
 import { userNotice } from '../document/UserNotice';
@@ -223,10 +224,19 @@ export class DocumentFiles {
     return uris.length === 0 ? '' : uris[0];
   }
 
-  static async chooseSave(context: common.UIAbilityContext, filename: string): Promise<string> {
+  static async chooseSave(context: common.UIAbilityContext, filename: string, defaultPathUri: string = ''): Promise<string> {
     const options = new picker.DocumentSaveOptions();
-    options.newFileNames = [filename];
-    options.fileSuffixChoices = FormatRegistry.saveChoices(filename);
+    let suggestedName = filename;
+    if (defaultPathUri.length > 0) {
+      try {
+        suggestedName = DocumentDirectory.availableName(filename, await DocumentDirectory.names(defaultPathUri));
+      } catch {
+        // Keep the requested name when the picker owns a folder that cannot be listed directly.
+      }
+    }
+    options.newFileNames = [suggestedName];
+    if (defaultPathUri.length > 0) options.defaultFilePathUri = defaultPathUri;
+    options.fileSuffixChoices = FormatRegistry.saveChoices(suggestedName);
     const uris = await new picker.DocumentViewPicker(context).save(options);
     return uris.length === 0 ? '' : uris[0];
   }

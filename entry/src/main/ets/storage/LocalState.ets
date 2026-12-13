@@ -16,6 +16,9 @@ const CODE_THEME_KEY: string = 'code_theme';
  */
 const LANGUAGE_KEY: string = 'app_language';
 const SORT_KEY: string = 'recent_sort';
+const DEFAULT_DIRECTORY_KEY: string = 'default_document_directory';
+const ADDED_DIRECTORIES_KEY: string = 'added_document_directories';
+const RECORD_RECENT_KEY: string = 'record_recent_documents';
 const DRAFT: string = '/unsaved-draft.json';
 
 interface CodedError {
@@ -23,6 +26,48 @@ interface CodedError {
 }
 
 export class LocalState {
+  static readRecordRecentSync(context: common.UIAbilityContext): boolean {
+    try {
+      const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
+      return store.getSync(RECORD_RECENT_KEY, true) as boolean;
+    } catch { return true; }
+  }
+
+  static writeRecordRecentSync(context: common.UIAbilityContext, enabled: boolean): void {
+    const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
+    store.putSync(RECORD_RECENT_KEY, enabled);
+    store.flushSync();
+  }
+
+  static async readDefaultDirectory(context: common.UIAbilityContext): Promise<string> {
+    const store = await preferences.getPreferences(context, 'marknote-settings');
+    const uri = await store.get(DEFAULT_DIRECTORY_KEY, '') as string;
+    return typeof uri === 'string' ? uri : '';
+  }
+
+  static async writeDefaultDirectory(context: common.UIAbilityContext, uri: string): Promise<void> {
+    const store = await preferences.getPreferences(context, 'marknote-settings');
+    await store.put(DEFAULT_DIRECTORY_KEY, uri);
+    await store.flush();
+  }
+
+  static async readAddedDirectories(context: common.UIAbilityContext): Promise<string[]> {
+    const store = await preferences.getPreferences(context, 'marknote-settings');
+    const values = await store.get(ADDED_DIRECTORIES_KEY, '[]') as string;
+    try {
+      const parsed = JSON.parse(values) as string[];
+      return Array.isArray(parsed) ? parsed.filter((uri: string): boolean =>
+        typeof uri === 'string' && uri.length > 0) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  static async writeAddedDirectories(context: common.UIAbilityContext, directories: string[]): Promise<void> {
+    const store = await preferences.getPreferences(context, 'marknote-settings');
+    await store.put(ADDED_DIRECTORIES_KEY, JSON.stringify(directories));
+    await store.flush();
+  }
   static readCodeThemeSync(context: common.UIAbilityContext): string {
     try {
       const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });

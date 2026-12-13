@@ -3,6 +3,7 @@ import { AppText } from '../i18n/AppText';
 /** File-backed document metadata. DocumentService owns the live session; the page mirrors it for ArkUI. */
 export class DocumentInfo {
   uri: string = '';
+  suggestedDirectoryUri: string = '';
   name: string = AppText.text($r('app.string.file_untitled_md'));
   hasBom: boolean = false;
   /** '\n', '\r', '\r\n', or 'mixed'. Editor text always uses '\n'. */
@@ -23,6 +24,7 @@ export class DocumentInfo {
 export function copyInfo(source: DocumentInfo): DocumentInfo {
   const info = new DocumentInfo();
   info.uri = source.uri;
+  info.suggestedDirectoryUri = source.suggestedDirectoryUri;
   info.name = source.name;
   info.hasBom = source.hasBom;
   info.newline = source.newline;
@@ -49,10 +51,23 @@ export class RecentDocument {
   }
 }
 
+export class BrowseItem {
+  uri: string = '';
+  name: string = '';
+  directory: boolean = false;
+
+  constructor(uri: string = '', name: string = '', directory: boolean = false) {
+    this.uri = uri;
+    this.name = name;
+    this.directory = directory;
+  }
+}
+
 export class RecoveryData {
   editedEndings?: string;
   name: string = AppText.text($r('app.string.file_untitled_md'));
   uri: string = '';
+  suggestedDirectoryUri: string = '';
   text: string = '';
   savedText: string = '';
   hasBom: boolean = false;

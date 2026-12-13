@@ -191,6 +191,10 @@ function findId(id: string): DocumentFormat | null {
 }
 
 export class FormatRegistry {
+  static isSupportedFilename(filename: string): boolean {
+    return extensionOf(filename).length > 0;
+  }
+
   static all(): DocumentFormat[] {
     return FORMATS;
   }
