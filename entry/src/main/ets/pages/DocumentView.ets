@@ -88,6 +88,8 @@ export struct DocumentView {
   @State private source: string = '';
   @State private dirty: boolean = false;
   @State @Watch('rememberEditorVisibility') private selectedTab: number = TAB_PREVIEW;
+  /** 预览中手指落在可横向滚动内容上期间，暂停页签横滑切换。 */
+  @State private previewHorizontalTarget: boolean = false;
   /** 页签数量、分栏索引、编辑器和预览都跟随当前文稿的格式。 */
   @State private formatId: string = '';
   @State private headings: Heading[] = [];
@@ -220,6 +222,7 @@ export struct DocumentView {
   private onWorkspaceBreakpointChange(): void {
     if (this.canSplit()) return;
     if (this.selectedTab === this.splitTab()) {
+      this.previewHorizontalTarget = false;
       this.selectedTab = TAB_PREVIEW;
     }
   }
@@ -241,6 +244,7 @@ export struct DocumentView {
     this.selectionStart = 0;
     this.selectionEnd = 0;
     this.selectedTab = TAB_PREVIEW;
+    this.previewHorizontalTarget = false;
     this.outlineShown = false;
     // 新文档从预览开始，编辑区不应带着上一篇的光标或编辑态。
     this.stopEditing();
@@ -250,6 +254,7 @@ export struct DocumentView {
   }
 
   aboutToDisappear(): void {
+    this.previewHorizontalTarget = false;
     this.stopNavigationIndicator();
     this.analysis.cancel();
     DocumentService.unbindRecoveryError();
@@ -944,7 +949,10 @@ export struct DocumentView {
           documentId: this.documentSessionId, workMode: this.previewWorkMode(),
           onOutline: (documentId: number, revision: number, headings: Heading[]): void =>
             this.acceptTexOutline(documentId, revision, headings),
-          onOpenExternalLink: (link: string): void => { void this.openExternalLink(link); }
+          onOpenExternalLink: (link: string): void => { void this.openExternalLink(link); },
+          onHorizontalScrollTarget: (active: boolean): void => {
+            this.previewHorizontalTarget = active;
+          }
         })
       }
       .layoutWeight(1)
@@ -1029,11 +1037,14 @@ export struct DocumentView {
       }
       // HdsTabs (ui-design-hdstabs)：存在 BottomTabBarStyle 时，未设置动画时长即使用官方默认值。
       .onChange((index: number) => {
+        this.previewHorizontalTarget = false;
         this.selectedTab = index;
         if (!this.inEditTab()) this.stopEditing();
         if (this.outlineTabVisible()) void this.flushAnalysis();
       })
       .barMode(BarMode.Fixed)
+      // 预览中从可横向滚动内容上开始的滑动留给内容滚动，其余位置左右滑动切换页签。
+      .scrollable(!this.previewHorizontalTarget)
       // 按华为《沉浸光感》(ui-design-hds-component-material) 推荐值启用系统自适应材质。
       .barOverlap(true)
       .barFloatingStyle({
@@ -1100,6 +1111,7 @@ export struct DocumentView {
       documentBridge.markShown();
     })
     .onHidden((): void => {
+      this.previewHorizontalTarget = false;
       this.pageVisible = false;
       documentBridge.markHidden();
     })

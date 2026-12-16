@@ -2,14 +2,25 @@ import { FrameCallback, LengthMetrics } from '@kit.ArkUI';
 import { webview } from '@kit.ArkWeb';
 import { pageContentTop } from './PageScrollPolicy';
 
+/**
+ * The editor disables ArkWeb scroll gestures so the outer Scroll owns all touch movement.
+ * The preview keeps them for horizontally overflowing content (code blocks, tables and
+ * formulas); its stylesheet limits ArkWeb touch panning to the horizontal axis, so vertical
+ * movement still belongs to the outer Scroll.
+ */
 export class DocumentWebScroll implements AttributeModifier<WebAttribute> {
   private readonly controller: webview.WebviewController;
+  private readonly allowWebScroll: boolean;
 
-  constructor(controller: webview.WebviewController) { this.controller = controller; }
+  constructor(controller: webview.WebviewController, allowWebScroll: boolean = false) {
+    this.controller = controller;
+    this.allowWebScroll = allowWebScroll;
+  }
 
   // The Web nested-scroll example disables gestures from onPageEnd.
   // https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/web-nested-scrolling/
   disableScrollGestures(): void {
+    if (this.allowWebScroll) return;
     this.controller.setScrollable(false, webview.ScrollType.EVENT);
   }
 
@@ -18,7 +29,8 @@ export class DocumentWebScroll implements AttributeModifier<WebAttribute> {
       .verticalScrollBarAccess(false)
       .overScrollMode(OverScrollMode.NEVER)
       .onGestureRecognizerJudgeBegin((_event: BaseGestureEvent, recognizer: GestureRecognizer): GestureJudgeResult =>
-        recognizer.isBuiltIn() && recognizer.getType() === GestureControl.GestureType.PAN_GESTURE ?
+        recognizer.isBuiltIn() && recognizer.getType() === GestureControl.GestureType.PAN_GESTURE &&
+          !this.allowWebScroll ?
           GestureJudgeResult.REJECT : GestureJudgeResult.CONTINUE);
   }
 }
