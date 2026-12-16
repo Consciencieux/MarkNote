@@ -22,6 +22,8 @@ let resultPort: MessagePort | undefined;
 let renderTarget: { kind: Kind; revision: number; documentId: number } | undefined;
 let lastResult: string | undefined;
 let scrollLayout: { extent: number; offset: number } | undefined;
+let horizontalTarget = false;
+const HORIZONTAL_SCROLL_TARGETS = 'pre, table, .math-canvas, .svg-canvas, .mermaid-block, .katex-display';
 let codeTheme = 'github';
 let appearance = 'system';
 function applyCodeColors(): void {
@@ -41,12 +43,40 @@ window.addEventListener('message', (event: MessageEvent) => {
   if (event.data !== '__marknote_parse_port__' || !event.ports[0]) return;
   resultPort?.close();
   resultPort = event.ports[0];
+  horizontalTarget = false;
   if (lastResult) resultPort.postMessage(lastResult);
   reportScrollLayout(0);
 });
 
 const host = document.getElementById('preview');
 if (!host) throw new Error('missing preview root');
+
+function horizontalPanTarget(target: EventTarget | null): boolean {
+  const origin = target instanceof Element ? target :
+    (target instanceof Node ? target.parentElement : null);
+  const element = origin?.closest<HTMLElement>(HORIZONTAL_SCROLL_TARGETS);
+  if (!element || !host!.contains(element)) return false;
+  return element.scrollWidth > element.clientWidth + 1;
+}
+
+function reportHorizontalTarget(active: boolean): void {
+  if (active === horizontalTarget) return;
+  horizontalTarget = active;
+  if (!renderTarget || !resultPort) return;
+  resultPort.postMessage(JSON.stringify({ ...renderTarget, kind: 'preview-horizontal', active }));
+}
+
+// The native Tabs locks page swiping while a touch that starts on horizontally
+// scrollable content is active, so code blocks and tables scroll instead of switching tabs.
+host.addEventListener('touchstart', (event: TouchEvent) => {
+  if (event.touches.length !== 1) return;
+  reportHorizontalTarget(horizontalPanTarget(event.target));
+}, { passive: true });
+const endHorizontalTouch = (event: TouchEvent): void => {
+  if (event.touches.length === 0) reportHorizontalTarget(false);
+};
+window.addEventListener('touchend', endHorizontalTouch, { passive: true });
+window.addEventListener('touchcancel', endHorizontalTouch, { passive: true });
 
 function notePreviewTarget(update: PreviewUpdate): void {
   const revision = update.revision;
@@ -108,6 +138,7 @@ let disposeTikz: (() => void) | undefined;
 let renderedDocumentId: number | undefined;
 
 function clearRender(): void {
+  reportHorizontalTarget(false);
   cancelCodeHighlight();
   nextMermaidGeneration();
   queuedDiagrams = undefined;
@@ -123,6 +154,7 @@ function clearRender(): void {
 }
 
 function releasePreview(): void {
+  reportHorizontalTarget(false);
   renderTarget = undefined;
   // Retain the page scroll offset while the hidden DOM is released.
   if (host!.firstChild) host!.style.minHeight = `${host!.offsetHeight}px`;
