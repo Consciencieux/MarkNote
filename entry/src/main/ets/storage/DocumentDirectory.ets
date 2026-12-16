@@ -38,15 +38,8 @@ export class DocumentDirectory {
   }
 
   static async defaultUri(context: common.UIAbilityContext): Promise<string> {
-    const saved = await LocalState.readDefaultDirectory(context);
-    if (saved.length > 0) {
-      try {
-        await fileIo.listFile(new fileUri.FileUri(saved).path);
-        return saved;
-      } catch {
-        await LocalState.writeDefaultDirectory(context, '');
-      }
-    }
+    const saved = await DocumentDirectory.savedDefaultUri(context);
+    if (saved.length > 0) return saved;
     const options = new picker.DocumentSaveOptions();
     options.pickerMode = picker.DocumentPickerMode.DOWNLOAD;
     const result = await new picker.DocumentViewPicker(context).save(options);
@@ -54,6 +47,19 @@ export class DocumentDirectory {
     if (uri.length === 0) return '';
     await LocalState.writeDefaultDirectory(context, uri);
     return uri;
+  }
+
+  /** Read the configured folder without opening a picker. */
+  static async savedDefaultUri(context: common.UIAbilityContext): Promise<string> {
+    const saved = await LocalState.readDefaultDirectory(context);
+    if (saved.length === 0) return '';
+    try {
+      await fileIo.listFile(new fileUri.FileUri(saved).path);
+      return saved;
+    } catch {
+      await LocalState.writeDefaultDirectory(context, '');
+      return '';
+    }
   }
 
   static async names(directoryUri: string): Promise<string[]> {

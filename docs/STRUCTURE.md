@@ -54,7 +54,7 @@ marknote/
 | 界面语言 | `i18n/AppText.ets`、`i18n/AppLanguage.ets`，以及 `entry/src/main/resources/` 下 `base`（简体中文）、`zh_Hant`、`bo`、`en_US`、`ja`、`ko`、`ru`、`ar`、`ug` 的 `element/string.json` |
 | 菜单及跨页面操作 | `pages/DocumentMenus.ets`、`pages/DocumentBridge.ets`、`pages/MenuMaterialOptions.ets` |
 | 普通与无痕文稿打开、保存、最近记录和草稿恢复 | `document/DocumentService.ets`、`document/DraftCoordinator.ets`、`document/StartupRecovery.ts`、`document/DocumentAnalysis.ets`、`document/RecentOrder.ts`、`storage/DocumentFiles.ets`、`storage/DocumentStream.ets`、`storage/DraftFile.ets`、`storage/LocalState.ets` |
-| 默认目录、文件夹授权、目录读取和重名建议 | `storage/DocumentDirectory.ets`、`storage/LocalState.ets` |
+| 默认目录、文件夹授权、目录读取和重名建议 | `storage/DocumentDirectory.ets`、`storage/LocalState.ets`、`pages/DocumentBrowserPage.ets`、`pages/Index.ets` |
 | Markdown 和 LaTeX 本地图片 | `document/LocalImages.ets`、`pages/DocumentPreviewView.ets`，以及仓库根目录下的 `renderer/src/image-window.ts`、`renderer/src/renderers/markdown.ts` 和 `renderer/src/renderers/tex.ts` |
 | Markdown 网页链接 | `pages/DocumentPreviewView.ets`、`pages/DocumentView.ets`，以及仓库根目录下的 `renderer/src/renderers/external-link.ts`、`renderer/src/preview-link-message.ts` |
 | 文稿分享 | `document/DocumentShare.ets`、`pages/DocumentMenus.ets` |

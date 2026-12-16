@@ -209,6 +209,23 @@
     { "name": "preview_tikz_failed", "value": "這張 TikZ 圖無法預覽，已顯示原始碼。" },
     { "name": "preview_tikz_incomplete", "value": "這張 TikZ 圖的預覽不完整。" },
     { "name": "preview_image_name", "value": "圖片" },
-    { "name": "preview_image_slot", "value": "[圖片：%s]" }
+    { "name": "preview_image_slot", "value": "[圖片：%s]" },
+    { "name": "home_browse", "value": "瀏覽" },
+    { "name": "home_default_folder", "value": "MarkNote" },
+    { "name": "home_browse_add_folder", "value": "加入資料夾" },
+    { "name": "home_browse_failed", "value": "無法存取此資料夾：%s" },
+    { "name": "home_folder_unsupported", "value": "此裝置不支援選擇資料夾" },
+    { "name": "no_trace_mode", "value": "無痕模式" },
+    { "name": "no_trace_mode_description", "value": "開啟後，新開啟的文稿不會加入主頁；編輯內容僅保留在目前執行階段。" },
+    { "name": "no_trace_save_failed", "value": "無痕模式設定儲存失敗" },
+    { "name": "private_mode_label", "value": "無痕" },
+    { "name": "private_edit_prompt", "value": "無痕編輯的修改僅保留於目前執行階段。您可以另存副本或捨棄修改。" },
+    { "name": "private_convert_title", "value": "轉為一般編輯？" },
+    { "name": "private_convert_message", "value": "轉為一般編輯後，您可以儲存至開啟的原始檔案；未儲存的修改也會保留復原草稿。" },
+    { "name": "private_convert_normal", "value": "轉為一般編輯" },
+    { "name": "help_directory_title", "value": "瀏覽文稿" },
+    { "name": "help_directory_body", "value": "在首頁右上角四宮格選單中選擇「瀏覽」，即可查看 MarkNote 預設資料夾和已授權的資料夾。瀏覽頁選單可選擇現有資料夾並加入瀏覽列表；進入資料夾後可新增文稿。" },
+    { "name": "help_private_title", "value": "無痕模式" },
+    { "name": "help_private_body", "value": "在首頁右上角四宮格選單中開啟「無痕模式」。開啟期間，從 MarkNote、檔案管理員或其他應用程式開啟的文稿都不會加入主頁或收藏，也不會建立復原草稿。編輯內容僅保留在目前執行階段的記憶體中。儲存時會另存副本；若要寫回原始檔案，請先在文稿選單中選擇「轉為一般編輯」。" }
   ]
 }

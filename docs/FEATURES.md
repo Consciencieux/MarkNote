@@ -7,7 +7,9 @@
 | 功能 | 当前行为与限制 | 主要代码 |
 | --- | --- | --- |
 | 新建与打开 | 首页可新建 Markdown、纯文本、SVG 和 LaTeX 文稿，也可通过系统选择器打开文件。文件管理器可以通过系统文件关联打开受支持的文稿，默认进入预览。格式优先按文件后缀识别，其次使用系统声明的类型 | [HomeView.ets](../entry/src/main/ets/pages/HomeView.ets)、[Index.ets](../entry/src/main/ets/pages/Index.ets)、[FormatRegistry.ets](../entry/src/main/ets/document/FormatRegistry.ets)、[module.json5](../entry/src/main/module.json5) |
+| 浏览目录与重名建议 | 首页四宫格菜单进入独立浏览页，可浏览 MarkNote 默认目录及通过系统文件夹选择器授权的目录，逐层打开文件夹和受支持文稿。浏览页菜单可添加已有目录；在打开的目录中新建文稿。新建文稿按目录现有名称选择“未命名-1”等可用名称；另存副本也会在选择器中提供重名建议。没有可用目录时，浏览只显示已经授权的位置；新建文稿时由系统选择默认保存位置 | [DocumentBrowserPage.ets](../entry/src/main/ets/pages/DocumentBrowserPage.ets)、[DocumentDirectory.ets](../entry/src/main/ets/storage/DocumentDirectory.ets)、[DocumentFiles.ets](../entry/src/main/ets/storage/DocumentFiles.ets)、[Index.ets](../entry/src/main/ets/pages/Index.ets) |
 | 最近文稿 | 记录已获得持久化授权的文件。首页“全部”显示这些记录，不包含从未打开的文件。默认按文件修改时间倒序，无法获取修改时间的文件排在后面；首页更多菜单可改为按最近打开、名称或类型排序，双栏打开文稿时也可调整。打开文件不会改变修改时间，保存后刷新。临时授权文件不加入列表。长按可预览文稿行并打开菜单；系统启用触感反馈时，弹出菜单会振动，菜单提供分享、另存为、多选、收藏或取消收藏、移除记录和删除文件。进入多选时选中长按的文稿，可继续点选或滑动选择，从底部工具栏分享或移除记录，也可在“更多”中删除文件。删除前会确认；移除记录不会删除文件，收藏的文件仍留在收藏中；另存为只处理一篇文稿，通过系统保存选择器写入新文件，不修改原文件。首页分享的是已保存内容，不含尚未保存的编辑 | [LocalState.ets](../entry/src/main/ets/storage/LocalState.ets)、[DocumentFiles.ets](../entry/src/main/ets/storage/DocumentFiles.ets)、[RecentOrder.ts](../entry/src/main/ets/document/RecentOrder.ts)、[Index.ets](../entry/src/main/ets/pages/Index.ets) |
+| 无痕模式 | 首页四宫格菜单中的开关控制全局模式。开启后，从 MarkNote、浏览页、系统文件选择器或其他应用打开的文稿都使用无痕会话，不加入首页最近文稿或收藏，也不创建恢复草稿；编辑只保留在本次运行的内存中，保存会另存副本。写回原件前，需在文稿菜单中明确转为普通编辑。关闭开关后新打开的文稿恢复普通编辑；已有首页记录保留 | [DocumentService.ets](../entry/src/main/ets/document/DocumentService.ets)、[DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets)、[DocumentMenus.ets](../entry/src/main/ets/pages/DocumentMenus.ets)、[LocalState.ets](../entry/src/main/ets/storage/LocalState.ets)、[Index.ets](../entry/src/main/ets/pages/Index.ets) |
 | 收藏 | 预览和大纲标题栏、编辑和分栏的更多菜单可收藏或取消收藏具有持久授权的文件；首页“收藏”显示本机收藏。未保存或无法持久授权的文稿需要先保存或另存为。删除原文件后同步移除收藏；收藏只记录文件 URI，不复制文件 | [Index.ets](../entry/src/main/ets/pages/Index.ets)、[DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets)、[LocalState.ets](../entry/src/main/ets/storage/LocalState.ets) |
 | 保存与另存为 | 有写入授权时可保存到原文件。正文和换行均与上次保存一致，且没有未确认的写入时，跳过重写。原文件被外部修改，或无法建立恢复副本时，停止覆盖。写入结果未确认时保留恢复内容，并在离开时提示。恢复副本可找回编辑内容，无法保证逐字节还原原文件。保存期间的新编辑仍算未保存修改。原文件无法写入或保存失败时可另存为，成功后继续编辑新文件。保存后若未取得持久授权会提示 | [DocumentService.ets](../entry/src/main/ets/document/DocumentService.ets)、[DocumentFiles.ets](../entry/src/main/ets/storage/DocumentFiles.ets) |
 | 分享 | 预览和大纲标题栏、编辑和分栏的更多菜单可通过系统分享面板分享当前编辑内容，包括尚未保存的修改；分享文件为 UTF-8 临时副本，不修改原文件。首页长按或多项选择分享的是已保存文件的副本，不含尚未保存的编辑。后续分享时尝试清理超过七天的旧副本 | [DocumentShare.ets](../entry/src/main/ets/document/DocumentShare.ets)、[DocumentMenus.ets](../entry/src/main/ets/pages/DocumentMenus.ets) |
@@ -62,7 +64,7 @@ Markdown 和 LaTeX 预览可显示文稿所在目录及子目录中已授权的 
 
 设置从首页或文稿页的更多菜单进入。外观提供跟随系统、浅色和深色三个选项，偏好保存在本机；代码高亮提供关闭、GitHub、Atom One 和 Visual Studio 配色，编辑器及 Markdown 代码预览共享语法颜色，配色不改变代码框背景与布局。设置页还提供使用帮助、问题与建议、隐私说明和关于。问题与建议通过系统邮件应用发送至 zhouyi1227@outlook.com；未安装邮件应用时可直接使用该地址。语言可跟随系统，也可指定简体中文、繁体中文、藏文、英文、日文、韩文、俄文、阿拉伯文或维吾尔文，切换后界面和预览提示随即更新。跟随系统排在最前，其余语言按汉语拼音排列。跟随系统时，港澳台中文默认使用繁体，显式指定简体时使用简体。未提供的系统语言显示简体中文。阿拉伯文和维吾尔文从右向左排列；未单独指定语言时，排列方向跟随系统语言。
 
-文稿列表与文稿以双栏显示时，可通过文稿标题栏放大文稿或恢复文稿列表；文稿菜单可关闭当前文稿。放大期间窗口宽度发生变化时，恢复由系统自动选择单栏或双栏；单栏时显示返回按钮。
+文稿列表与文稿以双栏显示时，可通过文稿标题栏放大文稿或恢复分栏；文稿菜单可关闭当前文稿。放大期间窗口宽度发生变化时，交由系统重新选择单栏或双栏布局；单栏时由标题栏系统返回键离开文稿。
 
 “关于”页显示应用名称、版本，提供 GitHub 项目主页和开源许可证入口；主页交给系统浏览器打开。开源许可证页分别提供本项目和第三方许可证全文。页面先打开，再读取并按段显示原文，不删减许可证内容。使用帮助可从设置页直接打开，支持离线查看。
 

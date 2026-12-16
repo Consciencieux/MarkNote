@@ -178,6 +178,8 @@ export struct SettingsDetail {
       Column({ space: this.section === 'help' ? $r('sys.float.padding_level16') : $r('sys.float.padding_level8') }) {
         if (this.section === 'help') {
           this.HelpSection($r('app.string.help_open_title'), $r('app.string.help_open_body'))
+          this.HelpSection($r('app.string.help_directory_title'), $r('app.string.help_directory_body'))
+          this.HelpSection($r('app.string.help_private_title'), $r('app.string.help_private_body'))
           this.HelpSection($r('app.string.help_edit_title'), $r('app.string.help_edit_body'))
           this.HelpSection($r('app.string.help_format_title'), $r('app.string.help_format_body'))
           this.HelpSection($r('app.string.help_draft_title'), $r('app.string.help_draft_body'))
@@ -250,6 +252,10 @@ export struct SettingsDetail {
               onSelect: (): void => this.onChooseLanguage(choice) })
           }, (choice: string) => `${this.language}:${choice}`)
         }.attributeModifier(this.groupStyle)
+      } else if (this.section === 'privacy') {
+        ListItem() {
+          this.FramedColumn()
+        }
       } else if (this.section === 'license-list') {
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
           SettingsListRow({ title: $r('app.string.settings_project_license'), showArrow: true,

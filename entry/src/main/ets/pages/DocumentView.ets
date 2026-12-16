@@ -84,6 +84,7 @@ export struct DocumentView {
   private editScroller: Scroller = new Scroller();
   private outlineScroller: Scroller = new Scroller();
   @State private title: string = AppText.text($r('app.string.file_untitled_md'));
+  @State private privateMode: boolean = false;
   @State private source: string = '';
   @State private dirty: boolean = false;
   @State @Watch('rememberEditorVisibility') private selectedTab: number = TAB_PREVIEW;
@@ -152,6 +153,7 @@ export struct DocumentView {
     menuBridge.toggleFavorite = (): void => {
       menuBridge.dismiss((): void => this.toggleFavorite());
     };
+    menuBridge.convertToNormal = (): void => menuBridge.dismiss((): void => this.confirmPrivateConversion());
     menuBridge.save = (): void => {
       menuBridge.dismiss((): void => { void this.saveFile(false); });
     };
@@ -256,6 +258,8 @@ export struct DocumentView {
     menuBridge.reopenEncoding = (): void => {};
     menuBridge.share = (): void => {};
     menuBridge.toggleFavorite = (): void => {};
+    menuBridge.convertToNormal = (): void => {};
+    menuBridge.privateMode = false;
     menuBridge.save = (): void => {};
     menuBridge.deleteDocument = (): void => {};
     menuBridge.find = (): void => {};
@@ -313,6 +317,7 @@ export struct DocumentView {
   }
 
   private toggleFavorite(): void {
+    if (DocumentService.current().privateMode) return;
     if (this.info.uri.length === 0) {
       this.toast($r('app.string.favorite_save_first'));
       return;
@@ -322,6 +327,30 @@ export struct DocumentView {
       return;
     }
     this.onToggleFavorite(this.info.uri, this.info.name);
+  }
+
+  private confirmPrivateConversion(): void {
+    const owner = DocumentService.current();
+    if (!owner.privateMode || !owner.editing) return;
+    this.getUIContext().showAlertDialog({
+      title: this.uiText($r('app.string.private_convert_title')),
+      message: this.uiText($r('app.string.private_convert_message')),
+      autoCancel: true,
+      buttons: [
+        { value: this.uiText($r('app.string.dialog_cancel')), action: (): void => {} },
+        {
+          value: this.uiText($r('app.string.private_convert_normal')),
+          primary: true,
+          action: (): void => {
+            void this.flushEditor().then((flushed: boolean): void => {
+              if (flushed && DocumentService.current() === owner && DocumentService.convertPrivateToNormal()) {
+                this.syncFromService();
+              }
+            });
+          }
+        }
+      ]
+    });
   }
 
   /** 读取 language，使语言切换后标题栏、页签和查找栏重新取词。 */
@@ -340,27 +369,31 @@ export struct DocumentView {
     if (this.language.length === 0) {
       return scrollingTitleBar({ title: { mainTitle: this.title } });
     }
-    const heading: HdsNavigationTitle = { mainTitle: this.title };
+    const title = this.privateMode ? `${this.title} · ${this.uiText($r('app.string.private_mode_label'))}` : this.title;
+    const heading: HdsNavigationTitle = { mainTitle: title };
     const more = navigationMenuIcon($r('app.string.menu_more'), $r('sys.symbol.dot_grid_2x2'), 'marknote-doc-more',
       (): void => this.openDocumentMenu());
-    const actions: HdsNavigationMenuItemOptions[] = this.inEditTab() ? [
-      navigationMenuIcon($r('app.string.menu_undo'), $r('sys.symbol.undo'), 'marknote-undo',
-        (): void => this.undo(), this.undoAvailable),
-      navigationMenuIcon($r('app.string.menu_redo'), $r('sys.symbol.redo'), 'marknote-redo',
-        (): void => this.redo(), this.redoAvailable),
-      more,
-      navigationMenuIcon($r('app.string.menu_save'), $r('sys.symbol.checkmark'), 'marknote-save',
-        (): void => { void this.saveFile(false); })
-    ] : [
-      navigationMenuIcon($r('app.string.menu_share'), $r('sys.symbol.share'), 'marknote-share',
-        (): void => { void this.shareDocument(); }),
-      navigationMenuIcon(this.favorite ? $r('app.string.menu_unfavorite') : $r('app.string.menu_favorite'),
-        this.favorite ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'), 'marknote-favorite',
-        (): void => this.toggleFavorite()),
-      navigationMenuIcon($r('app.string.menu_delete'), $r('sys.symbol.trash'), 'marknote-delete',
-        (): void => this.confirmDelete(), this.info.uri.length > 0 && !this.deleting),
-      more
-    ];
+    const actions: HdsNavigationMenuItemOptions[] = [];
+    if (this.inEditTab()) {
+      actions.push(navigationMenuIcon($r('app.string.menu_undo'), $r('sys.symbol.undo'), 'marknote-undo',
+        (): void => this.undo(), this.undoAvailable));
+      actions.push(navigationMenuIcon($r('app.string.menu_redo'), $r('sys.symbol.redo'), 'marknote-redo',
+        (): void => this.redo(), this.redoAvailable));
+      actions.push(more);
+      actions.push(navigationMenuIcon(this.privateMode ? $r('app.string.menu_save_as') : $r('app.string.menu_save'),
+        $r('sys.symbol.checkmark'), 'marknote-save', (): void => { void this.saveFile(false); }));
+    } else {
+      actions.push(navigationMenuIcon($r('app.string.menu_share'), $r('sys.symbol.share'), 'marknote-share',
+        (): void => { void this.shareDocument(); }));
+      if (!this.privateMode) {
+        actions.push(navigationMenuIcon(this.favorite ? $r('app.string.menu_unfavorite') : $r('app.string.menu_favorite'),
+          this.favorite ? $r('sys.symbol.star_fill') : $r('sys.symbol.star'), 'marknote-favorite',
+          (): void => this.toggleFavorite()));
+        actions.push(navigationMenuIcon($r('app.string.menu_delete'), $r('sys.symbol.trash'), 'marknote-delete',
+          (): void => this.confirmDelete(), this.info.uri.length > 0 && !this.deleting));
+      }
+      actions.push(more);
+    }
     const menu: HdsNavigationMenuContentOptions = {
       maxCount: 4,
       value: actions
@@ -522,7 +555,7 @@ export struct DocumentView {
    * 侧滑和返回键的 reason 是 PRESS_BACK（ts-methods-alert-dialog-box，DismissReason）。
    */
   private askSaveOrDiscard(owner: DocumentSession): Promise<boolean> {
-    const saveLabel = this.uiText(this.info.uri.length > 0 && !this.info.writable ?
+    const saveLabel = this.uiText(this.privateMode || (this.info.uri.length > 0 && !this.info.writable) ?
       $r('app.string.menu_save_as') : $r('app.string.menu_save'));
     return new Promise<boolean>((resolve: (leave: boolean) => void) => {
       let settled = false;
@@ -532,9 +565,10 @@ export struct DocumentView {
         resolve(leave && DocumentService.current() === owner && this.sessionOwner === owner && owner.editing);
       };
       this.getUIContext().showAlertDialog({
-        message: this.uiText(DocumentService.current().writeUncertain ? $r('app.string.save_prompt_uncertain') :
-          (this.info.uri.length > 0 && !this.info.writable ?
-            $r('app.string.save_prompt_readonly') : $r('app.string.save_prompt'))),
+        message: this.uiText(this.privateMode ? $r('app.string.private_edit_prompt') :
+          (DocumentService.current().writeUncertain ? $r('app.string.save_prompt_uncertain') :
+            (this.info.uri.length > 0 && !this.info.writable ?
+              $r('app.string.save_prompt_readonly') : $r('app.string.save_prompt')))),
         autoCancel: true,
         buttonDirection: DialogButtonDirection.HORIZONTAL,
         buttons: [
@@ -552,7 +586,7 @@ export struct DocumentView {
                 finish(false);
                 return;
               }
-              this.saveFile(this.info.uri.length > 0 && !this.info.writable)
+              this.saveFile(this.privateMode || (this.info.uri.length > 0 && !this.info.writable))
                 .then((saved: boolean) => finish(saved))
                 .catch(() => finish(false));
             }
@@ -578,6 +612,7 @@ export struct DocumentView {
     this.sessionOwner = session;
     this.info = session.info;
     this.title = session.info.name;
+    this.privateMode = session.privateMode;
     this.formatId = DocumentService.formatFor(session.info).id;
     this.source = session.source;
     this.dirty = session.isDirty();
@@ -617,7 +652,7 @@ export struct DocumentView {
       const plainSaved = result.message === this.uiText($r('app.string.saved'));
       this.toast(this.info.persistent ? result.message :
         plainSaved ? recentLimit : `${result.message}\n${recentLimit}`);
-      if (this.info.persistent) this.onSaved(this.info.uri, this.title);
+      if (this.info.persistent && !DocumentService.current().privateMode) this.onSaved(this.info.uri, this.info.name);
       return !result.stillDirty;
     } catch (error) {
       if (DocumentService.current() !== owner || !owner.editing) return false;

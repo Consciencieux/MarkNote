@@ -209,6 +209,23 @@
     { "name": "preview_tikz_failed", "value": "この TikZ 図をプレビューできなかったため、ソースを表示します。" },
     { "name": "preview_tikz_incomplete", "value": "この TikZ 図のプレビューは不完全です。" },
     { "name": "preview_image_name", "value": "画像" },
-    { "name": "preview_image_slot", "value": "[画像：%s]" }
+    { "name": "preview_image_slot", "value": "[画像：%s]" },
+    { "name": "home_browse", "value": "ブラウズ" },
+    { "name": "home_default_folder", "value": "MarkNote" },
+    { "name": "home_browse_add_folder", "value": "フォルダーを追加" },
+    { "name": "home_browse_failed", "value": "このフォルダーにアクセスできません：%s" },
+    { "name": "home_folder_unsupported", "value": "この端末ではフォルダーを選択できません" },
+    { "name": "no_trace_mode", "value": "プライベートモード" },
+    { "name": "no_trace_mode_description", "value": "オンにすると、新しく開いた文書はホームに追加されず、編集内容は今回の実行中だけメモリに保持されます。" },
+    { "name": "no_trace_save_failed", "value": "プライベートモードの設定を保存できませんでした" },
+    { "name": "private_mode_label", "value": "プライベート" },
+    { "name": "private_edit_prompt", "value": "プライベート編集の変更はこの実行中だけメモリに保持されます。コピーを保存するか、変更を破棄してください。" },
+    { "name": "private_convert_title", "value": "通常の編集に切り替えますか？" },
+    { "name": "private_convert_message", "value": "通常の編集に切り替えると、開いた元ファイルに保存でき、未保存の変更は復元用の下書きとして保持されます。" },
+    { "name": "private_convert_normal", "value": "通常の編集に切り替える" },
+    { "name": "help_directory_title", "value": "文書をブラウズ" },
+    { "name": "help_directory_body", "value": "ホーム画面右上の四角形メニューから「ブラウズ」を選ぶと、MarkNote フォルダーとアクセスを許可したフォルダーを表示できます。ブラウズ画面のメニューで既存のフォルダーを選んで一覧に追加できます。フォルダーを開くと、その中に文書を作成できます。" },
+    { "name": "help_private_title", "value": "プライベートモード" },
+    { "name": "help_private_body", "value": "ホーム画面右上の四角形メニューで「プライベートモード」をオンにします。有効な間、MarkNote、Files、ほかのアプリから開いた文書はホームやお気に入りに追加されず、復元用の下書きも作成されません。編集内容は今回の実行中だけメモリに保持されます。保存するとコピーが作成されます。元ファイルに書き込むには、文書メニューで先に「通常の編集に切り替える」を選びます。" }
   ]
 }

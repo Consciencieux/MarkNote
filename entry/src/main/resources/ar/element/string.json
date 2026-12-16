@@ -209,6 +209,23 @@
     { "name": "preview_tikz_failed", "value": "تعذّرت معاينة رسم TikZ. تظهر شيفرته المصدرية أدناه." },
     { "name": "preview_tikz_incomplete", "value": "معاينة رسم TikZ هذا غير مكتملة." },
     { "name": "preview_image_name", "value": "صورة" },
-    { "name": "preview_image_slot", "value": "[صورة: %s]" }
+    { "name": "preview_image_slot", "value": "[صورة: %s]" },
+    { "name": "home_browse", "value": "استعراض" },
+    { "name": "home_default_folder", "value": "MarkNote" },
+    { "name": "home_browse_add_folder", "value": "إضافة مجلد" },
+    { "name": "home_browse_failed", "value": "تعذّر الوصول إلى هذا المجلد: %s" },
+    { "name": "home_folder_unsupported", "value": "لا يتوفر اختيار المجلدات على هذا الجهاز" },
+    { "name": "no_trace_mode", "value": "الوضع الخاص" },
+    { "name": "no_trace_mode_description", "value": "عند تشغيله، لا تُضاف المستندات الجديدة إلى الصفحة الرئيسية، وتبقى التعديلات في الذاكرة خلال الجلسة الحالية." },
+    { "name": "no_trace_save_failed", "value": "تعذّر حفظ إعداد الوضع الخاص" },
+    { "name": "private_mode_label", "value": "خاص" },
+    { "name": "private_edit_prompt", "value": "تظل تعديلات الوضع الخاص في الذاكرة خلال هذه الجلسة فقط. احفظ نسخة أو تجاهل التغييرات." },
+    { "name": "private_convert_title", "value": "هل تريد التبديل إلى التحرير العادي؟" },
+    { "name": "private_convert_message", "value": "يتيح التحرير العادي حفظ التغييرات في الملف الأصلي المفتوح، كما يحتفظ بمسودات استرداد للتغييرات غير المحفوظة." },
+    { "name": "private_convert_normal", "value": "التبديل إلى التحرير العادي" },
+    { "name": "help_directory_title", "value": "استعراض المستندات" },
+    { "name": "help_directory_body", "value": "اختر «استعراض» من قائمة المربعات الأربعة أعلى يسار الصفحة الرئيسية لعرض مجلد MarkNote والمجلدات التي منحت التطبيق إذن الوصول إليها. من قائمة صفحة الاستعراض، اختر مجلدًا موجودًا لإضافته إلى القائمة. افتح مجلدًا لإنشاء مستند بداخله." },
+    { "name": "help_private_title", "value": "الوضع الخاص" },
+    { "name": "help_private_body", "value": "فعّل «الوضع الخاص» من قائمة المربعات الأربعة أعلى الصفحة الرئيسية. أثناء تفعيله، لا تُضاف المستندات المفتوحة من MarkNote أو مدير الملفات أو التطبيقات الأخرى إلى الصفحة الرئيسية أو المفضلة، ولا تُنشأ مسودات استرداد. تبقى التعديلات في الذاكرة خلال الجلسة الحالية فقط. ينشئ الحفظ نسخة. للكتابة في الملف الأصلي، اختر أولًا «التبديل إلى التحرير العادي» من قائمة المستند." }
   ]
 }

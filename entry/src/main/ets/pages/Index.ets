@@ -1,4 +1,5 @@
 import { common, ConfigurationConstant, bundleManager } from '@kit.AbilityKit';
+import { fileUri } from '@kit.CoreFileKit';
 import {
   ColorMetrics, ComponentContent, ItemState, LengthMetrics, SegmentButtonV2Items, SymbolGlyphModifier,
   TabSegmentButtonV2, ToolBar, ToolBarOptions
@@ -7,21 +8,26 @@ import {
   HdsNavigation, HdsNavigationTitleMode,
   HdsNavigationTitleBarOptions, TitleBarContentOptions
 } from '@kit.UIDesignKit';
-import { RecentDocument, RecoveryData } from '../model/Document';
+import { BrowseItem, RecentDocument, RecoveryData } from '../model/Document';
 import { DocumentService, DocumentSession } from '../document/DocumentService';
 import { StartupRecovery } from '../document/StartupRecovery';
 import { sortRecentDocuments } from '../document/RecentOrder';
 import { LaunchRequests, OpenRequest } from '../document/LaunchRequests';
 import { HomeView } from './HomeView';
+import { DocumentBrowserPage } from './DocumentBrowserPage';
 import { DocumentView } from './DocumentView';
 import { SettingsPage } from './SettingsPage';
 import { scrollingTitleBar, navigationMenuIcon } from './HdsMaterialStyles';
 import { segmentButtonMaterial } from './ImmersiveMaterials';
 import { menuMaterialOptions } from './MenuMaterialOptions';
-import { chooseDocumentEncoding, DocumentMenuContent, HomeMenuContent, menuBridge } from './DocumentMenus';
+import {
+  BrowserMenuContent, chooseDocumentEncoding, DocumentMenuContent, HomeMenuContent, menuBridge
+} from './DocumentMenus';
 import { documentBridge } from './DocumentBridge';
 import { UnknownEncodingError } from '../storage/DocumentStream';
 import { DocumentFiles } from '../storage/DocumentFiles';
+import { DocumentDirectory } from '../storage/DocumentDirectory';
+import { FormatRegistry } from '../document/FormatRegistry';
 import { DocumentShare, SharedFile } from '../document/DocumentShare';
 import { LocalState } from '../storage/LocalState';
 import { AppText } from '../i18n/AppText';
@@ -61,6 +67,12 @@ struct Index {
   @State private documentOpen: boolean = false;
   /** 首页分段按钮：0 是全部，1 是收藏。 */
   @State private librarySegment: number = 0;
+  @State private browseItems: BrowseItem[] = [];
+  @State private addedDirectories: string[] = [];
+  @State private browseDirectoryUri: string = '';
+  @State private browseLocation: string = '';
+  @State private noTraceMode: boolean = false;
+  private browseStack: string[] = [];
   @State private selecting: boolean = false;
   @State @Watch('refreshSelectionToolbar') private selectedUris: string[] = [];
   @State private selectionToolbarItems: ToolBarOptions = new ToolBarOptions();
@@ -102,6 +114,12 @@ struct Index {
         this.routes.pushPathByName('settings', '');
       });
     };
+    menuBridge.openBrowse = (): void => this.afterMenu((): void => { void this.openBrowse(); });
+    menuBridge.setNoTraceMode = (enabled: boolean): void => this.setNoTraceMode(enabled);
+    menuBridge.openBrowseFolder = (): void => this.afterMenu((): void => { void this.addBrowseFolder(); });
+    menuBridge.newBrowseDocument = (id: string): void => this.afterMenu(() => {
+      this.confirmSwitch(() => this.startNew(id, this.browseDirectoryUri));
+    });
     menuBridge.setSortOrder = (order: string): void => {
       this.afterMenu(() => {
         this.sortEpoch++;
@@ -114,6 +132,8 @@ struct Index {
     menuBridge.dismiss = (next: () => void): void => this.afterMenu(next);
     this.context = this.getUIContext().getHostContext() as common.UIAbilityContext;
     if (this.context) this.language = LocalState.readLanguageSync(this.context);
+    this.noTraceMode = this.context ? LocalState.readNoTraceModeSync(this.context) : false;
+    AppStorage.setOrCreate('marknote_no_trace', this.noTraceMode);
     AppStorage.setOrCreate('marknote_code_theme', this.context ? LocalState.readCodeThemeSync(this.context) : 'github');
     publishAppLanguage(this.language);
     this.startupTask = this.initialize();
@@ -134,6 +154,10 @@ struct Index {
     if (this.routes.size() > 0) {
       const names = this.routes.getAllPathName();
       const top = names.length > 0 ? names[names.length - 1] : '';
+      if (top === 'browser') {
+        this.browseBack();
+        return true;
+      }
       if (top !== 'document') {
         // 设置首页和它的子页都属于普通页面，返回键直接退栈。
         this.routes.pop();
@@ -153,6 +177,7 @@ struct Index {
     const themeEpoch = this.themeEpoch;
     try {
       this.recents = await LocalState.readRecent(this.context);
+      this.addedDirectories = await LocalState.readAddedDirectories(this.context);
       const storedSort = await LocalState.readSort(this.context);
       if (!this.disposed && sortEpoch === this.sortEpoch) this.sortOrder = storedSort;
       void this.refreshRecentTimes(this.recents);
@@ -411,10 +436,23 @@ struct Index {
       .catch((): void => this.disposeMenu(content, true));
   }
 
+  private openBrowserMenu(): void {
+    if (this.disposed || this.homeMenu !== null) return;
+    const uiContext = this.getUIContext();
+    menuBridge.browsingDirectory = this.browseDirectoryUri.length > 0;
+    const content = new ComponentContent<Object>(uiContext, wrapBuilder(BrowserMenuContent));
+    this.homeMenu = content;
+    const options = menuMaterialOptions();
+    options.onDidDisappear = (): void => this.disposeMenu(content, true);
+    uiContext.getPromptAction().openMenu(content, { id: 'marknote-browser-more' }, options)
+      .catch((): void => this.disposeMenu(content, true));
+  }
+
   private openDocumentMenu(): void {
     if (this.disposed || this.documentMenu !== null) return;
     const uiContext = this.getUIContext();
     menuBridge.showCloseDocument = this.navigationMode === NavigationMode.Split || this.documentExpanded;
+    menuBridge.privateMode = DocumentService.current().privateMode;
     const content = new ComponentContent<Object>(uiContext, wrapBuilder(DocumentMenuContent));
     this.documentMenu = content;
     const options = menuMaterialOptions();
@@ -552,12 +590,121 @@ struct Index {
     this.documentOpen = true;
     this.showDocumentRoute();
     const info = DocumentService.current().info;
-    if (info.uri.length > 0 && info.persistent) this.rememberRecent(info.uri, info.name, true);
+    if (!this.noTraceMode && !DocumentService.current().privateMode && info.uri.length > 0 && info.persistent) {
+      this.rememberRecent(info.uri, info.name, true);
+    }
   }
 
-  private async startNew(kind: string): Promise<void> {
-    if (!await DocumentService.startNew(kind)) return;
+  private async startNew(kind: string, requestedDirectoryUri: string = ''): Promise<void> {
+    let name = '';
+    let directoryUri = requestedDirectoryUri;
+    if (this.context) {
+      try {
+        if (directoryUri.length === 0) directoryUri = await DocumentDirectory.defaultUri(this.context);
+        if (directoryUri.length > 0) {
+          const suggested = FormatRegistry.defaultName(FormatRegistry.byId(kind));
+          name = DocumentDirectory.availableName(suggested, await DocumentDirectory.names(directoryUri));
+        }
+      } catch {
+        directoryUri = '';
+      }
+    }
+    if (!await DocumentService.startNew(kind, name, directoryUri)) return;
     this.presentOpened();
+  }
+
+  private async refreshBrowseRoot(): Promise<void> {
+    if (!this.context) return;
+    this.browseDirectoryUri = '';
+    this.browseLocation = '';
+    this.browseStack = [];
+    const items: BrowseItem[] = [];
+    try {
+      const defaultUri = await DocumentDirectory.savedDefaultUri(this.context);
+      if (defaultUri.length > 0) {
+        items.push(new BrowseItem(defaultUri, AppText.text($r('app.string.home_default_folder')), true));
+      }
+      for (const uri of this.addedDirectories) {
+        if (items.some((item: BrowseItem): boolean => item.uri === uri)) continue;
+        const name = new fileUri.FileUri(uri).name;
+        items.push(new BrowseItem(uri, name.length > 0 ? name : uri, true));
+      }
+    } catch (error) {
+      this.toast(AppText.format($r('app.string.home_browse_failed'), shownDetail(error)));
+    }
+    this.browseItems = items;
+  }
+
+  private async openBrowse(): Promise<void> {
+    if (this.context) {
+      try {
+        this.addedDirectories = await LocalState.readAddedDirectories(this.context);
+      } catch {
+        this.addedDirectories = [];
+      }
+    }
+    this.clearSelection();
+    const names = this.routes.getAllPathName();
+    if (names.length === 0 || names[names.length - 1] !== 'browser') this.routes.pushPathByName('browser', '');
+    this.browseStack = [];
+    await this.refreshBrowseRoot();
+  }
+
+  private async addBrowseFolder(): Promise<void> {
+    if (!this.context) return;
+    if (!canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+      this.toast($r('app.string.home_folder_unsupported'));
+      return;
+    }
+    try {
+      const uri = await DocumentDirectory.addFolder(this.context);
+      if (uri.length === 0) return;
+      if (this.addedDirectories.indexOf(uri) < 0) {
+        this.addedDirectories = [...this.addedDirectories, uri];
+        await LocalState.writeAddedDirectories(this.context, this.addedDirectories);
+      }
+      await this.refreshBrowseRoot();
+    } catch (error) {
+      this.toast(AppText.format($r('app.string.home_browse_failed'), shownDetail(error)));
+    }
+  }
+
+  private async enterBrowseItem(item: BrowseItem): Promise<void> {
+    if (item.directory) {
+      try {
+        this.browseItems = await DocumentDirectory.list(item.uri);
+        this.browseStack.push(this.browseDirectoryUri + '\n' + this.browseLocation);
+        this.browseDirectoryUri = item.uri;
+        this.browseLocation = item.name;
+      } catch (error) {
+        this.toast(AppText.format($r('app.string.home_browse_failed'), shownDetail(error)));
+      }
+      return;
+    }
+    this.confirmSwitch(async (): Promise<void> => {
+      if (await this.openCurrent(item.uri, '', true, true)) this.presentOpened();
+    });
+  }
+
+  private browseBack(): void {
+    const previous = this.browseStack.pop();
+    if (previous === undefined) {
+      this.routes.pop();
+      this.browseDirectoryUri = '';
+      this.browseLocation = '';
+      this.browseItems = [];
+      return;
+    }
+    const separator = previous.indexOf('\n');
+    this.browseDirectoryUri = separator >= 0 ? previous.substring(0, separator) : '';
+    this.browseLocation = separator >= 0 ? previous.substring(separator + 1) : '';
+    if (this.browseDirectoryUri.length === 0) {
+      void this.refreshBrowseRoot();
+      return;
+    }
+    void DocumentDirectory.list(this.browseDirectoryUri).then((items: BrowseItem[]): void => {
+      this.browseItems = items;
+    }).catch((): void => this.toast($r('app.string.home_browse_failed')));
   }
 
   private async pickOpen(): Promise<void> {
@@ -628,15 +775,16 @@ struct Index {
 
   private async openApproved(uri: string, declaredType: string, writeRequested: boolean, external: boolean,
     owner: DocumentSession, approvedSource: string): Promise<boolean> {
+    const privateMode = this.noTraceMode;
     const confirm = (): Promise<boolean> => this.confirmPreparedOpen(owner, approvedSource);
     try {
-      return await DocumentService.openUri(uri, declaredType, writeRequested, external, confirm);
+      return await DocumentService.openUri(uri, declaredType, writeRequested, external, confirm, '', privateMode);
     } catch (error) {
       if (!(error instanceof UnknownEncodingError)) throw error instanceof Error ? error : new Error('open failed');
       if (this.disposed || DocumentService.current() !== owner) return false;
       const encoding = await chooseDocumentEncoding(this.getUIContext());
       if (!encoding || this.disposed || DocumentService.current() !== owner) return false;
-      return DocumentService.openUri(uri, declaredType, writeRequested, external, confirm, encoding);
+      return DocumentService.openUri(uri, declaredType, writeRequested, external, confirm, encoding, privateMode);
     }
   }
 
@@ -675,9 +823,10 @@ struct Index {
   }
 
   private rememberRecent(uri: string, name: string, opened: boolean): void {
-    if (!this.context || uri.length === 0) return;
+    if (!this.context || uri.length === 0 || this.noTraceMode || DocumentService.current().privateMode) return;
     const context = this.context;
     this.recentTask = this.recentTask.then(async (): Promise<void> => {
+      if (this.noTraceMode || DocumentService.current().privateMode) return;
       const modifiedAt = await DocumentFiles.recentModifiedAt(uri);
       this.recents = await LocalState.addRecent(context, uri, name, modifiedAt, opened, this.recents);
     }).catch((): void => {
@@ -685,8 +834,21 @@ struct Index {
     });
   }
 
+  private setNoTraceMode(enabled: boolean): void {
+    this.noTraceMode = enabled;
+    AppStorage.setOrCreate('marknote_no_trace', enabled);
+    if (!this.context) return;
+    try {
+      LocalState.writeNoTraceModeSync(this.context, enabled);
+    } catch {
+      this.noTraceMode = !enabled;
+      AppStorage.setOrCreate('marknote_no_trace', !enabled);
+      this.toast($r('app.string.no_trace_save_failed'));
+    }
+  }
+
   private toggleFavorite(uri: string, name: string): void {
-    if (!this.context || uri.length === 0) return;
+    if (!this.context || uri.length === 0 || DocumentService.current().privateMode) return;
     const context = this.context;
     this.recentTask = this.recentTask.then(async (): Promise<void> => {
       const modifiedAt = await DocumentFiles.recentModifiedAt(uri);
@@ -988,12 +1150,20 @@ struct Index {
           }
         },
         onSaved: (uri: string, name: string): void => {
-          this.rememberRecent(uri, name, false);
+          if (!this.noTraceMode && !DocumentService.current().privateMode) this.rememberRecent(uri, name, false);
         },
         onDeleted: (uri: string): void => {
           void this.forgetRecent(uri, true);
         },
         onToggleFavorite: (uri: string, name: string): void => this.toggleFavorite(uri, name)
+      })
+    } else if (name === 'browser') {
+      DocumentBrowserPage({
+        items: this.browseItems,
+        location: this.browseLocation,
+        onItem: (item: BrowseItem): void => { void this.enterBrowseItem(item); },
+        onMenu: (): void => this.openBrowserMenu(),
+        onBack: (): void => this.browseBack()
       })
     } else {
       SettingsPage({

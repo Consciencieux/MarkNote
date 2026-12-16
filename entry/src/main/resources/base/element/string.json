@@ -4,6 +4,15 @@
     { "name": "EntryAbility_desc", "value": "离线编辑 Markdown、纯文本、SVG 和 LaTeX 文稿" },
     { "name": "EntryAbility_label", "value": "MarkNote" },
     { "name": "home_all", "value": "全部" },
+    { "name": "home_browse", "value": "浏览" },
+    { "name": "home_default_folder", "value": "MarkNote" },
+    { "name": "home_browse_add_folder", "value": "添加文件夹" },
+    { "name": "home_browse_failed", "value": "无法访问此文件夹：%s" },
+    { "name": "home_folder_unsupported", "value": "此设备暂不支持选择文件夹" },
+    { "name": "no_trace_mode", "value": "无痕模式" },
+    { "name": "no_trace_mode_description", "value": "开启后，新打开的文稿不会加入主页；编辑只保留在本次运行中。" },
+    { "name": "no_trace_save_failed", "value": "无痕模式设置保存失败" },
+    { "name": "private_mode_label", "value": "无痕" },
     { "name": "home_favorites", "value": "收藏" },
     { "name": "home_favorites_segment", "value": "收藏" },
     { "name": "home_new", "value": "新建文稿" },
@@ -209,6 +218,14 @@
     { "name": "preview_tikz_failed", "value": "这幅 TikZ 图无法预览，已显示源码。" },
     { "name": "preview_tikz_incomplete", "value": "这幅 TikZ 图的预览不完整。" },
     { "name": "preview_image_name", "value": "图片" },
-    { "name": "preview_image_slot", "value": "[图片：%s]" }
+    { "name": "preview_image_slot", "value": "[图片：%s]" },
+    { "name": "private_edit_prompt", "value": "无痕编辑的修改只保存在当前运行中。保存时会另存副本，或选择放弃。" },
+    { "name": "private_convert_title", "value": "转为普通编辑？" },
+    { "name": "private_convert_message", "value": "转为普通编辑后，保存可写回打开的原件，应用也会为未保存修改保留恢复草稿。" },
+    { "name": "private_convert_normal", "value": "转为普通编辑" },
+    { "name": "help_directory_title", "value": "浏览文稿" },
+    { "name": "help_directory_body", "value": "首页右上角四宫格菜单中的“浏览”可查看 MarkNote 默认目录和已授权的文件夹。浏览页菜单可选择已有文件夹并加入浏览列表；进入文件夹后可新建文稿。" },
+    { "name": "help_private_title", "value": "无痕模式" },
+    { "name": "help_private_body", "value": "在首页右上角四宫格菜单中打开“无痕模式”。开启期间，从 MarkNote、文件管理器或其他应用打开的文稿都不会加入主页或收藏，也不会生成恢复草稿。编辑内容只保留在本次运行的内存中。保存会另存副本；若要写回原件，请在文稿页菜单中先选择“转为普通编辑”。" }
   ]
 }

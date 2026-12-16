@@ -23,9 +23,9 @@ MarkNote 使用 ArkUI 实现应用界面和文稿操作，使用独立的 ArkWeb
 
 ## 界面与导航
 
-文稿管理的部分能力尚未接入界面。`DocumentDirectory` 提供默认目录、文件夹授权、目录读取和重名建议。`LocalState` 保存目录和最近记录偏好。`DocumentService` 提供无痕会话和转为普通编辑的接口。
+`DocumentDirectory` 提供默认目录、文件夹授权、目录读取和重名建议。`LocalState` 保存目录与首页四宫格无痕模式偏好。`Index` 将该模式应用到系统外部打开、文件选择器、浏览页和最近文稿入口；`DocumentService` 管理无痕会话和切换普通编辑。
 
-首页使用 `HdsNavigation`。文稿和设置页面使用 `HdsNavDestination`，并由同一个 `NavPathStack` 管理。`Index` 创建设置页路由，`SettingsPage` 构建各级页面；每个页面持有自己的滚动控制器。许可证页进入后再读取原文，并按段放进列表。`EntryAbility` 在加载页面前按已保存的语言偏好设置应用语言。跟随系统时解析为当前系统语言对应的资源，因此切换立即生效；下次冷启动会按当时的系统语言重新解析。
+首页使用 `HdsNavigation`，分段保持“全部 / 收藏”。浏览、文稿和设置页面使用 `HdsNavDestination`，并由同一个 `NavPathStack` 管理。浏览从首页四宫格菜单进入，目录操作位于浏览页标题栏菜单，目录层级通过系统返回键导航。`Index` 创建浏览和设置页路由；每个页面持有自己的滚动控制器。许可证页进入后再读取原文，并按段放进列表。`EntryAbility` 在加载页面前按已保存的语言偏好设置应用语言。跟随系统时解析为当前系统语言对应的资源，因此切换立即生效；下次冷启动会按当时的系统语言重新解析。
 
 `HdsMaterialStyles` 配置滚动标题栏。首页和各级设置页通过 `bindToScrollable` 绑定本页列表，文稿页绑定当前页签的控制器，分栏时同时绑定预览和编辑两侧。首页、设置和大纲通过 `PageScrollPolicy` 共用边缘回弹、安全区裁切与滚动条避让设置。
 

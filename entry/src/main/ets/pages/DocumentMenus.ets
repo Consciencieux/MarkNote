@@ -1,6 +1,8 @@
 import { SymbolGlyphModifier, UIContext } from '@kit.ArkUI';
+import { HdsListItemCard, SuffixSwitch } from '@kit.UIDesignKit';
 import { homeMenuWidth } from './MenuMaterialOptions';
 import { AppText } from '../i18n/AppText';
+import { DocumentFormat, FormatRegistry } from '../document/FormatRegistry';
 
 export async function chooseDocumentEncoding(context: UIContext): Promise<string> {
   try {
@@ -37,6 +39,13 @@ export class MenuBridge {
   openSettings: () => void = (): void => {};
   sortOrder: string = 'modified';
   setSortOrder: (order: string) => void = (_order: string): void => {};
+  openBrowse: () => void = (): void => {};
+  openBrowseFolder: () => void = (): void => {};
+  newBrowseDocument: (id: string) => void = (_id: string): void => {};
+  browsingDirectory: boolean = false;
+  setNoTraceMode: (enabled: boolean) => void = (_enabled: boolean): void => {};
+  privateMode: boolean = false;
+  convertToNormal: () => void = (): void => {};
   find: () => void = (): void => {};
   closeDocument: () => void = (): void => {};
   showCloseDocument: boolean = false;
@@ -82,13 +91,42 @@ struct SortMenuView {
 
 @Component
 struct HomeMenuView {
+  @StorageLink('marknote_no_trace') noTraceMode: boolean = false;
+
   @Builder
   private SortMenu() {
     SortMenuView()
   }
 
+  @Builder
+  private NoTraceModeItem() {
+    // MenuItem officially accepts a CustomBuilder. Use the HDS card and switch so the four-square
+    // menu keeps the mode control native and visibly reflects its persisted state.
+    // https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ts-basic-components-menuitem/
+    // https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ui-design-hdslistitemcard
+    HdsListItemCard({
+      textItem: {
+        primaryText: { text: $r('app.string.no_trace_mode') },
+        secondaryText: { text: $r('app.string.no_trace_mode_description') }
+      },
+      suffixItem: new SuffixSwitch({
+        isCheck: this.noTraceMode,
+        onChange: (enabled: boolean): void => {
+          this.noTraceMode = enabled;
+          menuBridge.setNoTraceMode(enabled);
+        }
+      }),
+      cardPrefixMargin: 0,
+      cardSuffixMargin: 0,
+      cardBackgroundColor: Color.Transparent
+    }).width('100%')
+  }
+
   build() {
     Menu() {
+      MenuItem({ content: $r('app.string.home_browse') })
+        .onClick(() => menuBridge.openBrowse())
+      MenuItem((): void => { this.NoTraceModeItem(); })
       MenuItemGroup() {
         MenuItem({ content: $r('app.string.sort_menu'), builder: (): void => { this.SortMenu(); } })
       }
@@ -102,9 +140,39 @@ struct HomeMenuView {
   }
 }
 
+@Component
+struct BrowserMenuView {
+  @Builder
+  private NewDocumentMenu() {
+    Menu() {
+      ForEach(FormatRegistry.all(), (format: DocumentFormat) => {
+        MenuItem({ content: FormatRegistry.displayTitle(format) })
+          .onClick(() => menuBridge.newBrowseDocument(format.id))
+      }, (format: DocumentFormat) => format.id)
+    }
+  }
+
+  build() {
+    Menu() {
+      if (menuBridge.browsingDirectory) {
+        MenuItem({ content: $r('app.string.home_new'), builder: (): void => { this.NewDocumentMenu(); } })
+      } else {
+        MenuItem({ content: $r('app.string.home_browse_add_folder') })
+          .onClick(() => menuBridge.openBrowseFolder())
+      }
+    }
+    .width(homeMenuWidth)
+  }
+}
+
 @Builder
 export function HomeMenuContent() {
   HomeMenuView()
+}
+
+@Builder
+export function BrowserMenuContent() {
+  BrowserMenuView()
 }
 
 /**
@@ -122,15 +190,21 @@ export function DocumentMenuContent() {
         MenuItem({ content: $r('app.string.menu_reopen_encoding') })
           .onClick(() => menuBridge.reopenEncoding())
       }
-      if (!menuBridge.showDocumentActions) {
+      if (!menuBridge.showDocumentActions && !menuBridge.privateMode) {
         MenuItem({ content: $r('app.string.menu_save') })
           .onClick(() => menuBridge.save())
+      }
+      if (menuBridge.privateMode) {
+        MenuItem({ content: $r('app.string.private_convert_normal') })
+          .onClick(() => menuBridge.convertToNormal())
       }
       if (menuBridge.showDocumentActions) {
         MenuItem({ content: $r('app.string.menu_share') })
           .onClick(() => menuBridge.share())
-        MenuItem({ content: menuBridge.favorite ? $r('app.string.menu_unfavorite') : $r('app.string.menu_favorite') })
-          .onClick(() => menuBridge.toggleFavorite())
+        if (!menuBridge.privateMode) {
+          MenuItem({ content: menuBridge.favorite ? $r('app.string.menu_unfavorite') : $r('app.string.menu_favorite') })
+            .onClick(() => menuBridge.toggleFavorite())
+        }
       }
     }
     MenuItemGroup() {
@@ -141,7 +215,7 @@ export function DocumentMenuContent() {
           .onClick(() => menuBridge.closeDocument())
       }
     }
-    if (menuBridge.showDocumentActions) {
+    if (menuBridge.showDocumentActions && !menuBridge.privateMode) {
       MenuItemGroup() {
         MenuItem({ content: $r('app.string.menu_delete') })
           .enabled(menuBridge.canDeleteDocument)

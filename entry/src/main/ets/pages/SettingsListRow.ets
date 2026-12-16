@@ -1,4 +1,6 @@
-import { HdsListItemCard, SuffixArrow, SuffixRadio, SuffixText, SuffixTextAndArrow } from '@kit.UIDesignKit';
+import {
+  HdsListItemCard, SuffixArrow, SuffixRadio, SuffixText, SuffixTextAndArrow
+} from '@kit.UIDesignKit';
 
 /**
  * 可点击行和外层分组使用同一套 ArkUI 卡片样式，由系统按组内缩进确定按压圆角。
@@ -29,7 +31,9 @@ export struct SettingsListRow {
   build() {
     ListItem({ style: this.onSelect === undefined ? ListItemStyle.NONE : ListItemStyle.CARD }) {
       HdsListItemCard({
-        textItem: { primaryText: { text: this.title } },
+        textItem: {
+          primaryText: { text: this.title }
+        },
         suffixItem: this.suffix(),
         cardPrefixMargin: 0,
         cardSuffixMargin: 0,

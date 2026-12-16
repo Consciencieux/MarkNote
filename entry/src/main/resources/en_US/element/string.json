@@ -4,6 +4,15 @@
     { "name": "EntryAbility_desc", "value": "Edit Markdown, plain text, SVG, and LaTeX offline" },
     { "name": "EntryAbility_label", "value": "MarkNote" },
     { "name": "home_all", "value": "All" },
+    { "name": "home_browse", "value": "Browse" },
+    { "name": "home_default_folder", "value": "MarkNote" },
+    { "name": "home_browse_add_folder", "value": "Add folder" },
+    { "name": "home_browse_failed", "value": "Could not access this folder: %s" },
+    { "name": "home_folder_unsupported", "value": "Folder selection is unavailable on this device" },
+    { "name": "no_trace_mode", "value": "Private mode" },
+    { "name": "no_trace_mode_description", "value": "Newly opened documents stay off the home page; edits stay in memory for this session." },
+    { "name": "no_trace_save_failed", "value": "Could not save the private mode setting" },
+    { "name": "private_mode_label", "value": "Private" },
     { "name": "home_favorites", "value": "Favorites" },
     { "name": "home_favorites_segment", "value": "Favs" },
     { "name": "home_new", "value": "New document" },
@@ -209,6 +218,14 @@
     { "name": "preview_tikz_failed", "value": "This TikZ diagram could not be previewed. Its source is shown below." },
     { "name": "preview_tikz_incomplete", "value": "This TikZ preview is incomplete." },
     { "name": "preview_image_name", "value": "image" },
-    { "name": "preview_image_slot", "value": "[Image: %s]" }
+    { "name": "preview_image_slot", "value": "[Image: %s]" },
+    { "name": "private_edit_prompt", "value": "Private edits stay in memory for this session. Save a copy or discard the changes." },
+    { "name": "private_convert_title", "value": "Switch to regular editing?" },
+    { "name": "private_convert_message", "value": "Regular editing can save changes to the opened original and keeps recovery drafts for unsaved edits." },
+    { "name": "private_convert_normal", "value": "Switch to regular editing" },
+    { "name": "help_directory_title", "value": "Browse documents" },
+    { "name": "help_directory_body", "value": "Choose Browse from the four-square menu in the upper right of the home page to view the MarkNote folder and folders you have authorized. Use the Browse page menu to choose an existing folder and add it to Browse, or create a document inside an opened folder." },
+    { "name": "help_private_title", "value": "Private mode" },
+    { "name": "help_private_body", "value": "Turn on Private mode from the four-square menu in the upper right of the home page. While it is on, documents opened from MarkNote, Files, or another app are not added to the home page or Favorites, and no recovery drafts are created. Edits stay in memory for this session. Saving creates a copy. To write to the original, choose Switch to regular editing from the document menu first." }
   ]
 }

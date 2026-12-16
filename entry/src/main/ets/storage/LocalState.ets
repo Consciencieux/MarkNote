@@ -18,7 +18,7 @@ const LANGUAGE_KEY: string = 'app_language';
 const SORT_KEY: string = 'recent_sort';
 const DEFAULT_DIRECTORY_KEY: string = 'default_document_directory';
 const ADDED_DIRECTORIES_KEY: string = 'added_document_directories';
-const RECORD_RECENT_KEY: string = 'record_recent_documents';
+const NO_TRACE_MODE_KEY: string = 'no_trace_mode';
 const DRAFT: string = '/unsaved-draft.json';
 
 interface CodedError {
@@ -26,16 +26,16 @@ interface CodedError {
 }
 
 export class LocalState {
-  static readRecordRecentSync(context: common.UIAbilityContext): boolean {
+  static readNoTraceModeSync(context: common.UIAbilityContext): boolean {
     try {
       const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
-      return store.getSync(RECORD_RECENT_KEY, true) as boolean;
-    } catch { return true; }
+      return store.getSync(NO_TRACE_MODE_KEY, false) as boolean;
+    } catch { return false; }
   }
 
-  static writeRecordRecentSync(context: common.UIAbilityContext, enabled: boolean): void {
+  static writeNoTraceModeSync(context: common.UIAbilityContext, enabled: boolean): void {
     const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
-    store.putSync(RECORD_RECENT_KEY, enabled);
+    store.putSync(NO_TRACE_MODE_KEY, enabled);
     store.flushSync();
   }
 
