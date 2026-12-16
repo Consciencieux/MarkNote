@@ -29,6 +29,7 @@ import { shownDetail } from '../document/UserNotice';
 import { applyAppLanguage, isRightToLeftLanguage, normalizeAppLanguage, publishAppLanguage } from '../i18n/AppLanguage';
 
 const SELECTION_MORE_ID = 'marknote-selection-more';
+const PROJECT_URL = 'https://github.com/Consciencieux/MarkNote';
 
 interface SelectionMoreOptions {
   onDelete: () => void;
@@ -478,7 +479,7 @@ struct Index {
   }
 
   /** 华为《拉起邮件类应用（mailto方式）》：由邮件应用处理发送。 */
-  private openFeedback(): void {
+  private openFeedbackEmail(): void {
     if (!this.context) return;
     this.context.startAbility({
       action: 'ohos.want.action.sendToData',
@@ -956,6 +957,7 @@ struct Index {
    * 设置走全屏页面：官方《多设备设置界面》把设置拆成导航页和内容页两段，
    * 导航页用 HdsNavigation、内容页用 HdsNavDestination，标题栏都用小标题模式，
    * 跳转靠 NavPathStack。这里两类页面都推在同一个主栈里，返回键由导航组件给。
+   * https://developer.huawei.com/consumer/cn/doc/best-practices/bpta-multi-settings-application-page/
    *
    * 不用半模态：官方《绑定半模态页面》写的是「适用于展示简单的任务或信息面板」，
    * 设置这种带二级页的层级结构不属于这个场景；半模态和全屏页面混在一起，
@@ -1001,12 +1003,12 @@ struct Index {
         theme: $theme,
         version: this.version,
         onOpen: (section: string): void => this.openSetting(section),
-        onOpenProject: (): void => this.openWebPage(
-          'https://github.com/Consciencieux/MarkNote', $r('app.string.project_open_failed')),
+        onOpenProject: (): void => this.openWebPage(PROJECT_URL, $r('app.string.project_open_failed')),
         onOpenPrivacyPolicy: (): void => this.openWebPage(
           'https://agreement-drcn.hispace.dbankcloud.cn/index.html?lang=zh&agreementId=2079386824156960000',
           $r('app.string.privacy_open_failed')),
-        onFeedback: (): void => this.openFeedback(),
+        onOpenIssues: (): void => this.openWebPage(`${PROJECT_URL}/issues`, $r('app.string.link_open_failed')),
+        onOpenFeedbackEmail: (): void => this.openFeedbackEmail(),
         onBack: (): void => { this.routes.pop(); },
         onChooseTheme: (choice: string): void => this.changeTheme(choice),
         onChooseLanguage: (choice: string): void => this.changeLanguage(choice)
