@@ -20,6 +20,7 @@ interface ParsedResult {
   extent?: number;
   offset?: number;
   previousOffset?: number;
+  active?: boolean;
 }
 
 const IMAGE_ORIGIN = 'https://images.marknote.invalid/';
@@ -48,12 +49,15 @@ export struct DocumentPreviewView {
     (_documentId: number, _revision: number, _headings: Heading[]): void => {};
   /** 预览里点击已校验的网页链接。页面不打开这个地址。 */
   onOpenExternalLink: (link: string) => void = (_link: string): void => {};
+  /** 手指落在预览中可横向滚动的内容上时为 true，期间暂停页签横滑切换。 */
+  onHorizontalScrollTarget: (active: boolean) => void = (_active: boolean): void => {};
   scroller: Scroller = new Scroller();
   private controller: webview.WebviewController = new webview.WebviewController();
-  private scrollOptions: DocumentWebScroll = new DocumentWebScroll(this.controller);
+  private scrollOptions: DocumentWebScroll = new DocumentWebScroll(this.controller, true);
   @State private viewport: DocumentWebViewport = emptyDocumentViewport;
   @State private scrollLayout: DocumentScrollLayout = { extent: 0 };
   private ready: boolean = false;
+  private horizontalTargetActive: boolean = false;
   private hasPreviewContent: boolean = false;
   @State private previewFailed: boolean = false;
   private ports: webview.WebMessagePort[] = [];
@@ -66,7 +70,14 @@ export struct DocumentPreviewView {
   private imageQueue: Promise<void> = Promise.resolve();
   private dispatch: PreviewDispatch = new PreviewDispatch((command: PreviewCommand): Promise<void> => this.deliver(command));
 
+  private setHorizontalTarget(active: boolean): void {
+    if (this.horizontalTargetActive === active) return;
+    this.horizontalTargetActive = active;
+    this.onHorizontalScrollTarget(active);
+  }
+
   aboutToDisappear(): void {
+    this.setHorizontalTarget(false);
     this.imageGeneration++;
     this.dispatch.dispose();
     if (this.timer >= 0) clearTimeout(this.timer);
@@ -99,6 +110,12 @@ export struct DocumentPreviewView {
             }
             return;
           }
+          if (result.kind === 'preview-horizontal') {
+            if (typeof result.active !== 'boolean' || result.revision !== this.parseRevision ||
+              result.documentId !== this.documentId || this.workMode !== 'render' || !this.ready) return;
+            this.setHorizontalTarget(result.active);
+            return;
+          }
           if (result.kind === 'open-link') {
             const url = result.url;
             if (typeof url !== 'string' || url.length === 0) return;
@@ -129,6 +146,7 @@ export struct DocumentPreviewView {
   }
 
   private scheduleUpdate(): void {
+    this.setHorizontalTarget(false);
     this.imageGeneration++;
     this.imageRequests.clear();
     if (this.timer >= 0) clearTimeout(this.timer);
@@ -196,7 +214,10 @@ export struct DocumentPreviewView {
         this.scheduleViewport();
       }
     }).catch((): void => {
-      if (current()) this.previewFailed = true;
+      if (current()) {
+        this.setHorizontalTarget(false);
+        this.previewFailed = true;
+      }
     });
   }
 
@@ -310,6 +331,7 @@ export struct DocumentPreviewView {
       .attributeModifier(this.scrollOptions)
       .onAreaChange((): void => this.scheduleViewport())
       .onPageEnd(() => {
+        this.setHorizontalTarget(false);
         this.scrollOptions.disableScrollGestures();
         this.imageGeneration++;
         this.imageRequests.clear();
