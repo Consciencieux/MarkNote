@@ -27,7 +27,7 @@ MarkNote 使用 ArkUI 实现应用界面和文稿操作，使用独立的 ArkWeb
 
 `HdsMaterialStyles` 配置滚动标题栏。首页和各级设置页通过 `bindToScrollable` 绑定本页列表，文稿页绑定当前页签的控制器，分栏时同时绑定预览和编辑两侧。首页、设置和大纲通过 `PageScrollPolicy` 共用边缘回弹、安全区裁切与滚动条避让设置。
 
-预览和编辑共用 `DocumentScrollLayer`。每栏的原生 `Scroll` 管理滚动范围、系统滑块及两端回弹。ArkWeb 使用固定视口，加载完成后关闭手势滚动，连续滚动由原生层通过 `scrollBy` 派发每帧增量。布局更新和跳转使用 `scrollTo` 同步位置。预览重排时，浏览器为保持阅读位置给出的偏移与新范围一同回传，原生层只在位置未被用户移动时采用。CodeMirror 在测量阶段计算光标和查找目标的位置，经消息端口交给对应栏的 `Scroller`。大纲使用有界 `List`、`Repeat.virtualScroll` 和原生滚动条。[ArkWeb 嵌套滚动](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/web-nested-scrolling/) · [获取网页内容高度](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/web-getpage-height)
+预览和编辑共用 `DocumentScrollLayer`。每栏的原生 `Scroll` 管理滚动范围、系统滑块及两端回弹。ArkWeb 使用固定视口：编辑页加载完成后关闭手势滚动；预览保留 ArkWeb 手势，用于横向滚动代码块等超出预览宽度的内容，预览样式表将触摸限制为横向平移和缩放。竖向连续滚动由原生层通过 `scrollBy` 派发每帧增量，布局更新和跳转使用 `scrollTo` 同步位置。预览重排时，浏览器为保持阅读位置给出的偏移与新范围一同回传，原生层只在位置未被用户移动时采用。CodeMirror 在测量阶段计算光标和查找目标的位置，经消息端口交给对应栏的 `Scroller`。大纲使用有界 `List`、`Repeat.virtualScroll` 和原生滚动条。[ArkWeb 嵌套滚动](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/web-nested-scrolling/) · [获取网页内容高度](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/web-getpage-height)
 
 `ContainerReader` 读取文稿区域的宽度断点，从系统大宽度档起显示分栏页签。预览和编辑位于悬浮页签下方的同一个 `Row`，正文可延伸到标题栏和底部页签的渐变区。单栏由当前可见的一侧填满文稿区域，分栏由同两个 Web 实例平分分隔线以外的空间。[华为容器断点指南](https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/arkts-layout-development-container-reader/)
 
