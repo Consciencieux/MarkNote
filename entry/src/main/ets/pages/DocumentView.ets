@@ -999,6 +999,8 @@ export struct DocumentView {
         if (this.outlineTabVisible()) void this.flushAnalysis();
       })
       .barMode(BarMode.Fixed)
+      // 预览中的代码块、表格和公式自行横向滚动，预览页签内不响应左右滑动切换页签。
+      .scrollable(!this.inPreviewTab())
       // 按华为《沉浸光感》(ui-design-hds-component-material) 推荐值启用系统自适应材质。
       .barOverlap(true)
       .barFloatingStyle({

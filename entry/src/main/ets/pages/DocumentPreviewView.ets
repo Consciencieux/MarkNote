@@ -50,7 +50,7 @@ export struct DocumentPreviewView {
   onOpenExternalLink: (link: string) => void = (_link: string): void => {};
   scroller: Scroller = new Scroller();
   private controller: webview.WebviewController = new webview.WebviewController();
-  private scrollOptions: DocumentWebScroll = new DocumentWebScroll(this.controller);
+  private scrollOptions: DocumentWebScroll = new DocumentWebScroll(this.controller, true);
   @State private viewport: DocumentWebViewport = emptyDocumentViewport;
   @State private scrollLayout: DocumentScrollLayout = { extent: 0 };
   private ready: boolean = false;

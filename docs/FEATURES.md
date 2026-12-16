@@ -25,7 +25,7 @@
 | 查找与替换 | 文稿菜单中的查找栏固定在顶部；编辑器获得键盘焦点时也可按 Ctrl+F 打开。查找栏按字面文本统计匹配数。选择结果后显示当前位置，可在结果间前后跳转并替换单处。跳转和替换使用当时的正文。搜索词为空时隐藏结果导航；不支持正则表达式和全部替换 | [TextSearch.ets](../entry/src/main/ets/document/TextSearch.ets)、[DocumentAnalysis.ets](../entry/src/main/ets/document/DocumentAnalysis.ets)、[DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets) |
 | 文稿大纲 | Markdown 提取代码围栏以外的 ATX 标题，暂不解析 Setext 标题；LaTeX 大纲显示可识别的章节。点大纲箭头展开或收起子级，点标题跳到编辑位置。使用读屏时，两项操作可分别聚焦，末级标题只有跳转入口。标题位置与当前正文不一致时不跳转 | [Document.ets](../entry/src/main/ets/model/Document.ets)、[DocumentAnalysis.ets](../entry/src/main/ets/document/DocumentAnalysis.ets)、[tex.ts](../renderer/src/renderers/tex.ts)、[DocumentOutlineView.ets](../entry/src/main/ets/pages/DocumentOutlineView.ets) |
 | 撤销与重做 | CodeMirror 管理当前文稿的编辑历史；普通输入可撤销，每次工具栏插入或单处替换可单独撤销。编辑和分栏复用同一历史，切换文稿时重置 | [editor-session.ts](../editor/src/editor-session.ts)、[DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets) |
-| 页面与分栏 | 文稿默认打开预览，底部页签提供预览、编辑和大纲；不支持大纲的格式不显示大纲页签。文稿区域足够宽时，左侧实时预览与右侧编辑等宽显示 | [DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets)、[DocumentPreviewView.ets](../entry/src/main/ets/pages/DocumentPreviewView.ets)、[Index.ets](../entry/src/main/ets/pages/Index.ets) |
+| 页面与分栏 | 文稿默认打开预览，底部页签提供预览、编辑和大纲；不支持大纲的格式不显示大纲页签。预览和分栏页签中左右滑动用于横向滚动内容，不切换页签，切换页签请点击底部页签。文稿区域足够宽时，左侧实时预览与右侧编辑等宽显示 | [DocumentView.ets](../entry/src/main/ets/pages/DocumentView.ets)、[DocumentPreviewView.ets](../entry/src/main/ets/pages/DocumentPreviewView.ets)、[Index.ets](../entry/src/main/ets/pages/Index.ets) |
 
 各格式均可离线预览。
 
@@ -48,11 +48,14 @@ Markdown 和 LaTeX 预览可显示文稿所在目录及子目录中已授权的 
 
 - **网页链接。** 点击 HTTP 或 HTTPS 链接，系统会打开完整地址。带凭据的链接、其他协议和相对链接只显示文字。
 - **代码高亮。** 支持 LaTeX、Markdown、XML、JSON、JavaScript、TypeScript、Python、Bash、YAML、CSS、C、C++ 和 Java。ArkTS 按 TypeScript、Shell 按 Bash 着色。未指定语言、标为纯文本、语言未知或着色失败时，保留完整原文。所有可用标记见[语言别名表](../shared/code-languages.ts)。
+- **代码块。** 代码围栏保持不换行，超出预览宽度的行可在代码块内左右滑动查看。
 - **图形与公式。** `svg`、`math` 和 `mermaid` 围栏分别显示图形、公式和图表。Mermaid 使用 Dagre 布局，指定 ELK 等未注册布局时该图会报错。每幅图的源码上限为 50,000 个字符。图内不加载在线图标，不保留 HTML 标签、点击回调和跳转链接，数学公式的排版支持有限。
 
 ### LaTeX 预览
 
 用 `\includegraphics{figures/diagram.png}` 引用[本地图片](#本地图片)。路径相对于当前文稿所在目录，并须写明文件扩展名。用 `[width=.5\linewidth]` 设置为半栏宽，或用 `[width=4cm]` 指定宽度。图片保持长宽比并适应栏宽。在 `figure` 中用 `\centering` 居中。图和题注按源码顺序显示，完整排版以电脑端编译结果为准。
+
+LaTeX 预览中的代码块与 Markdown 相同，保持不换行，超出预览宽度时可在块内左右滑动查看。
 
 打开 `.tex` 文件可预览正文中的 `tikzpicture`，包括放在 `figure` 等正文环境中的图。预览支持线段、箭头、圆、矩形及带文字的节点。请将图放在数学环境外，图中文字以普通文本显示。导言区的自定义定义和图中的外部文件不会加载。每幅图的源码上限为 50,000 个 UTF-16 代码单元。只画出一部分时，图上方会标明预览不完整。无法绘制的图显示提示和原始源码。完整编译可在电脑上进行。[TikZ 示例](../examples/tikz.tex)
 

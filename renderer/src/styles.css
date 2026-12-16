@@ -2,7 +2,9 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme]) { --background:#000; --foreground:#fff; --secondary:#aaa; --line:#444; --code:#1c1c1c; --hljs-keyword:#d8b4fe; --hljs-string:#86efac; --hljs-number:#fdba74; --hljs-comment:#a3a3a3; --hljs-tag:#fca5a5; --hljs-attr:#f9a8d4; --hljs-function:#5eead4; } }
 :root[data-theme='light'] { color-scheme: light; --background:#fff; --foreground:#171717; --secondary:#666; --line:#dedede; --code:#f3f3f3; --hljs-keyword:#6d28d9; --hljs-string:#067647; --hljs-number:#b45309; --hljs-comment:#5c5c5c; --hljs-tag:#b42318; --hljs-attr:#9d174d; --hljs-function:#0f766e; }
 :root[data-theme='dark'] { color-scheme: dark; --background:#000; --foreground:#fff; --secondary:#aaa; --line:#444; --code:#1c1c1c; --hljs-keyword:#d8b4fe; --hljs-string:#86efac; --hljs-number:#fdba74; --hljs-comment:#a3a3a3; --hljs-tag:#fca5a5; --hljs-attr:#f9a8d4; --hljs-function:#5eead4; }
-* { box-sizing: border-box; }
+/* The outer ArkUI Scroll owns vertical touch movement; ArkWeb handles horizontal
+   panning in overflowing content and pinch zoom. */
+* { box-sizing: border-box; touch-action:pan-x pinch-zoom; }
 html, body { width:100%; margin:0; padding:0; background:var(--background); color:var(--foreground); }
 /* Keep the browser's scroll anchor below the native title bar. */
 html { scroll-padding-block-start:var(--inset-top, 0px); }
@@ -14,7 +16,7 @@ body { font: 16px/1.72 system-ui,-apple-system,'HarmonyOS Sans',sans-serif; -web
 h1,h2,h3,h4,h5,h6 { line-height:1.35; margin:1.4em 0 .7em; }
 h1{font-size:1.75em} h2{font-size:1.4em} h3{font-size:1.18em}
 pre,code{font-family:ui-monospace,monospace;} code { overflow-wrap:anywhere; }
-pre { max-width:100%; overflow:auto; background:var(--code); border-radius:10px; padding:14px; }
+pre { max-width:100%; overflow:auto; overscroll-behavior-x:contain; background:var(--code); border-radius:10px; padding:14px; }
 .preview pre code { white-space:pre; overflow-wrap:normal; }
 .preview pre code .hljs-keyword,
 .preview pre code .hljs-selector-tag,
