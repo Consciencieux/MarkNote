@@ -4,6 +4,7 @@ import { openScratchFile } from './FileBytes';
 import { fileManagerService } from '@kit.FileManagerServiceKit';
 import { DocumentInfo } from '../model/Document';
 import { FormatRegistry } from '../document/FormatRegistry';
+import { allocateDocumentName } from '../document/DocumentName';
 import { AppText } from '../i18n/AppText';
 import { userNotice } from '../document/UserNotice';
 import { fileDigest, inspectDocument, InspectedDocument, writeVerifiedText } from './DocumentStream';
@@ -99,6 +100,35 @@ async function retain(uri: string, mode: number): Promise<boolean> {
 }
 
 export class DocumentFiles {
+  /** Publish a closed, verified temporary file in its own directory. On conflict
+   * the caller retains the temporary file and decides what to do with it. */
+  static async publishNewFile(stagedPath: string, requested: string, automatic: boolean): Promise<string | null> {
+    const separator = stagedPath.lastIndexOf('/');
+    if (separator <= 0 || separator === stagedPath.length - 1) throw new Error('Invalid staging path');
+    const directory = stagedPath.substring(0, separator);
+    const stagedName = stagedPath.substring(separator + 1);
+    let entries = await fileIo.listFile(directory);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!entries.includes(stagedName)) throw new Error('Missing staged document');
+      const name = allocateDocumentName(requested, entries);
+      if (!automatic && name !== requested) return null;
+      try {
+        // fileIo.moveFile mode 1 rejects an existing destination. Mode 0 overwrites it.
+        await fileIo.moveFile(stagedPath, directory + '/' + name, 1);
+        return name;
+      } catch (error) {
+        // Only retry if a new entry actually claimed this candidate.
+        const current = await fileIo.listFile(directory);
+        if (!current.includes(name) || !current.includes(stagedName)) {
+          throw error instanceof Error ? error : new Error('Cannot publish document');
+        }
+        if (!automatic) return null;
+        entries = current;
+      }
+    }
+    return null;
+  }
+
   /** Return the file provider's modification time, or zero when it is unavailable. */
   static async recentModifiedAt(uri: string): Promise<number> {
     try {
