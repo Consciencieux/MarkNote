@@ -418,7 +418,7 @@ export class DocumentFiles {
 
   static async prepareWrite(cacheDir: string, info: DocumentInfo, text: string): Promise<PreparedWrite> {
     if (info.uri.length === 0) throw userNotice(AppText.text($r('app.string.no_writable_file')));
-    if (!info.writable) throw userNotice(AppText.text($r('app.string.no_write_use_save_as')));
+    if (!info.writable) throw userNotice(AppText.text($r('app.string.no_write_permission')));
     const file = await openScratchFile(cacheDir);
     try {
       const verified = await writeVerifiedText(file.fd, text, info, AppText.text($r('app.string.write_interrupted')));

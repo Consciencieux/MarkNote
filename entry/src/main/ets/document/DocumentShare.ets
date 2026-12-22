@@ -56,7 +56,7 @@ export class DocumentShare {
     // A UTF-8 snapshot also supports new, read-only and unsaved documents.
     const file = await fileIo.open(path, fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE | fileIo.OpenMode.TRUNC);
     try {
-      await writeVerifiedText(file.fd, source, new DocumentInfo(), AppText.text($r('app.string.share_write_failed')));
+      await writeVerifiedText(file.fd, source, new DocumentInfo(), AppText.text($r('app.string.share_failed')));
     } finally {
       await fileIo.close(file);
     }
