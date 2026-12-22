@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "マイ端末" },
+    { "name": "folder_tablet", "value": "マイタブレット" },
+    { "name": "default_folder", "value": "デフォルトの保存先" },
+    { "name": "other_folder", "value": "その他のフォルダ…" },
+    { "name": "folder_failed", "value": "このフォルダは使用できません。選び直してください。" },
+    { "name": "help_folder", "value": "新規書類はデフォルトでダウンロード内の MarkNote に保存され、同名の場合は番号が付きます。「設定」>「デフォルトの保存先」での変更は以降の新規書類に適用されます。名前と場所を指定するには「名前を付けて保存」を使います。" },
     { "name": "module_desc", "value": "端末内での文書編集と安全なプレビュー" },
     { "name": "EntryAbility_desc", "value": "Markdown、テキスト、SVG、LaTeX をオフラインで編集" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

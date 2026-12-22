@@ -16,6 +16,7 @@ const CODE_THEME_KEY: string = 'code_theme';
  */
 const LANGUAGE_KEY: string = 'app_language';
 const SORT_KEY: string = 'recent_sort';
+const DIRECTORY_KEY: string = 'document_directory';
 const DRAFT: string = '/unsaved-draft.json';
 
 interface CodedError {
@@ -23,6 +24,32 @@ interface CodedError {
 }
 
 export class LocalState {
+  static downloadRoot(context: common.UIAbilityContext, uri?: string): string {
+    const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
+    if (uri !== undefined && store.getSync('download_root', '') !== uri) {
+      store.putSync('download_root', uri);
+      store.flushSync();
+    }
+    return store.getSync('download_root', '') as string;
+  }
+
+  static documentDirectory(context: common.UIAbilityContext): string {
+    const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
+    return store.getSync(DIRECTORY_KEY, '') as string;
+  }
+
+  static setDocumentDirectory(context: common.UIAbilityContext, uri: string): void {
+    const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });
+    const previous = store.getSync(DIRECTORY_KEY, '');
+    store.putSync(DIRECTORY_KEY, uri);
+    try {
+      store.flushSync();
+    } catch (error) {
+      store.putSync(DIRECTORY_KEY, previous);
+      throw error as Error;
+    }
+  }
+
   static readCodeThemeSync(context: common.UIAbilityContext): string {
     try {
       const store = preferences.getPreferencesSync(context, { name: 'marknote-settings' });

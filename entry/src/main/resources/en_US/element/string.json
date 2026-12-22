@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "My phone" },
+    { "name": "folder_tablet", "value": "My tablet" },
+    { "name": "default_folder", "value": "Default save location" },
+    { "name": "other_folder", "value": "Other Folder…" },
+    { "name": "folder_failed", "value": "Folder unavailable. Choose another folder." },
+    { "name": "help_folder", "value": "New documents are saved in Downloads under MarkNote by default. A number is added if the name is taken. In Settings > Default save location, choose Other Folder… or select MarkNote to switch back. Changes apply to new documents only. Use Save As to choose a name and location." },
     { "name": "module_desc", "value": "Native document editing and safe preview" },
     { "name": "EntryAbility_desc", "value": "Edit Markdown, plain text, SVG, and LaTeX offline" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

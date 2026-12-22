@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "هاتفي" },
+    { "name": "folder_tablet", "value": "جهازي اللوحي" },
+    { "name": "default_folder", "value": "موقع الحفظ الافتراضي" },
+    { "name": "other_folder", "value": "مجلد آخر…" },
+    { "name": "folder_failed", "value": "المجلد غير متاح. اختر مجلدًا آخر." },
+    { "name": "help_folder", "value": "تُحفظ المستندات الجديدة افتراضيًا في مجلد MarkNote ضمن التنزيلات ويُضاف رقم عند تكرار الاسم. يؤثر تغيير «موقع الحفظ الافتراضي» في الإعدادات على المستندات الجديدة فقط. لاختيار الاسم والموقع استخدم «حفظ باسم»." },
     { "name": "module_desc", "value": "تحرير أصلي للمستندات ومعاينة آمنة" },
     { "name": "EntryAbility_desc", "value": "تحرير Markdown والنص العادي وSVG وLaTeX دون اتصال" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

@@ -614,7 +614,8 @@ export struct DocumentView {
     this.saving = true;
     try {
       if (!await this.flushEditor() || DocumentService.current() !== owner || !owner.editing) return false;
-      const result = await DocumentService.save(this.context, asNewFile);
+      const result = await DocumentService.save(this.context, asNewFile,
+        (): void => this.toast($r('app.string.folder_failed')));
       if (DocumentService.current() !== owner || !owner.editing) return false;
       this.syncFromService();
       if (!result.saved) return false;

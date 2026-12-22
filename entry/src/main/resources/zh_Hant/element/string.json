@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "我的手機" },
+    { "name": "folder_tablet", "value": "我的平板" },
+    { "name": "default_folder", "value": "預設儲存位置" },
+    { "name": "other_folder", "value": "其他資料夾…" },
+    { "name": "folder_failed", "value": "無法使用此資料夾，請重新選擇" },
+    { "name": "help_folder", "value": "新文稿預設儲存至下載目錄中的 MarkNote 資料夾，重名時自動加上編號。在「設定 > 預設儲存位置」選擇「其他資料夾…」可更改位置，選擇 MarkNote 可切回。更改只影響之後新增的文稿。使用「另存為」可自行選擇名稱和位置。" },
     { "name": "module_desc", "value": "原生文稿編輯與安全預覽" },
     { "name": "EntryAbility_desc", "value": "離線編輯 Markdown、純文字、SVG 和 LaTeX 文稿" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

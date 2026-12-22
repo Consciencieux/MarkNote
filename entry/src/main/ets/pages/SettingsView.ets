@@ -1,4 +1,10 @@
 import { pageScroll } from './PageScrollPolicy';
+import { common } from '@kit.AbilityKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
+import { fileUri } from '@kit.CoreFileKit';
+import { AppText } from '../i18n/AppText';
+import { DocumentFiles } from '../storage/DocumentFiles';
+import { LocalState } from '../storage/LocalState';
 import { SettingsGroupStyle, SettingsListRow } from './SettingsListRow';
 import { LANGUAGE_VALUES } from '../i18n/AppLanguage';
 
@@ -6,8 +12,33 @@ export const THEME_VALUES: string[] = ['system', 'light', 'dark'];
 export const CODE_THEME_VALUES: string[] = ['off', 'github', 'atom', 'vs'];
 export { LANGUAGE_VALUES };
 
+// Display only. The picker URI remains the source of truth for storage and grants.
+// https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/user-file-uri-intro/
+export function folderLabel(directory: string, includeDevice: boolean): string {
+  const download = DocumentFiles.downloadDirectoryUri;
+  const uri = directory || download;
+  const appName = AppText.text($r('app.string.EntryAbility_label'));
+  let relative = 'Download/' + appName;
+  if (uri) {
+    const folder = new fileUri.FileUri(uri);
+    const root = '/storage/Users/currentUser/';
+    const path = folder.path;
+    if (folder.authority !== 'docs' || !path.startsWith(root)) return path || folder.name;
+    relative = path.substring(root.length);
+    if (download && (uri === download || uri.startsWith(download + '/'))) {
+      const base = new fileUri.FileUri(download).path;
+      relative = base.substring(root.length, base.lastIndexOf('/') + 1) + appName + path.substring(base.length);
+    }
+  }
+  if (!includeDevice && relative) return relative;
+  const device = AppText.text(deviceInfo.deviceType === deviceInfo.DeviceTypes.TYPE_TABLET ?
+    $r('app.string.folder_tablet') : $r('app.string.folder_phone'));
+  return relative ? device + '/' + relative : device;
+}
+
 /** 二级页标题，和设置首页的行名一致。返回资源，标题栏会随语言刷新。 */
 export function settingTitle(section: string): Resource {
+  if (section === 'default-folder') return $r('app.string.default_folder');
   if (section === 'language') return $r('app.string.settings_language');
   if (section === 'appearance') return $r('app.string.settings_appearance');
   if (section === 'code-theme') return $r('app.string.settings_code_theme');
@@ -60,7 +91,16 @@ export struct SettingsView {
   /** 导航页不会跟着首页的 @Link 重建，语言从 AppStorage 取。 */
   @StorageLink('marknote_language') language: string = 'default';
   @StorageLink('marknote_code_theme') codeTheme: string = 'github';
+  @StorageLink('marknote_directory') directory: string = '';
   onOpen: (section: string) => void = (_section: string): void => {};
+
+  aboutToAppear(): void {
+    try {
+      this.directory = LocalState.documentDirectory(this.getUIContext().getHostContext() as common.UIAbilityContext);
+    } catch {
+      this.getUIContext().getPromptAction().showToast({ message: $r('app.string.settings_read_failed') });
+    }
+  }
 
   build() {
     List({ spaceWidth: $r('sys.float.padding_level6'), scroller: this.scroller }) {
@@ -86,6 +126,13 @@ export struct SettingsView {
       ListItemGroup({ style: ListItemGroupStyle.CARD }) {
         SettingsListRow({ title: $r('app.string.settings_code_theme'), value: codeThemeLabel(this.codeTheme),
           showArrow: true, onSelect: (): void => this.onOpen('code-theme') })
+        if (this.directory || canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+          SettingsListRow({ title: $r('app.string.default_folder'),
+            value: folderLabel(this.directory, false),
+            showArrow: true, onSelect: (): void => this.onOpen('default-folder') })
+        } else {
+          SettingsListRow({ title: $r('app.string.default_folder'), value: folderLabel('', true) })
+        }
       }.attributeModifier(this.groupStyle)
       ListItemGroup({ style: ListItemGroupStyle.CARD }) {
         SettingsListRow({ title: $r('app.string.settings_help'), showArrow: true,

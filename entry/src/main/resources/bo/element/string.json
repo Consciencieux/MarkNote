@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "ངའི་ཁ་པར།" },
+    { "name": "folder_tablet", "value": "ངའི་ལེབ་གློག་ཀླད།" },
+    { "name": "default_folder", "value": "སོར་བཞག་ཉར་ས།" },
+    { "name": "other_folder", "value": "ཡིག་ཁུག་གཞན་…" },
+    { "name": "folder_failed", "value": "ཡིག་ཁུག་འདི་སྤྱོད་མི་ཐུབ། ཡང་བསྐྱར་འདེམས་རོགས།" },
+    { "name": "help_folder", "value": "ཡིག་ཆ་གསར་པ་ཕབ་ལེན་ནང་གི་ MarkNote ཡིག་ཁུག་ཏུ་ཉར། མིང་འདྲ་ན་ཨང་གྲངས་སྣོན། སྒྲིག་འགོད་ནང་ཉར་ས་བརྗེས་ན་རྗེས་སུ་གསར་བཟོ་བྱས་པའི་ཡིག་ཆ་ཁོ་ནར་ཕན་ནུས་ཐོན། མིང་དང་ཉར་ས་འདེམས་ན་མིང་གཞན་གྱིས་ཉར།" },
     {"name": "module_desc", "value": "རང་གནས་ཡིག་ཆ་རྩོམ་སྒྲིག་དང་བདེ་འཇགས་སྔོན་ལྟ"},
     {"name": "EntryAbility_desc", "value": "དྲ་མེད་ཐོག་ནས་ Markdown、ཡི་གེ་རྐྱང་པ、SVG དང་ LaTeX ཡིག་ཆ་རྩོམ་སྒྲིག"},
     {"name": "EntryAbility_label", "value": "MarkNote"},

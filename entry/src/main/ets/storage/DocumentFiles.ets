@@ -1,6 +1,10 @@
 import { common } from '@kit.AbilityKit';
-import { picker, fileIo, fileShare } from '@kit.CoreFileKit';
+import { BusinessError } from '@kit.BasicServicesKit';
+import { createExclusive } from 'libdocument.so';
+import { picker, fileIo, fileShare, fileUri } from '@kit.CoreFileKit';
+import { util } from '@kit.ArkTS';
 import { openScratchFile } from './FileBytes';
+import { LocalState } from './LocalState';
 import { fileManagerService } from '@kit.FileManagerServiceKit';
 import { DocumentInfo } from '../model/Document';
 import { FormatRegistry } from '../document/FormatRegistry';
@@ -100,6 +104,124 @@ async function retain(uri: string, mode: number): Promise<boolean> {
 }
 
 export class DocumentFiles {
+  private static downloadRoot: string = '';
+
+  static get downloadDirectoryUri(): string {
+    return DocumentFiles.downloadRoot;
+  }
+
+  static initializeDirectories(context: common.UIAbilityContext): void {
+    try {
+      DocumentFiles.downloadRoot = LocalState.downloadRoot(context);
+    } catch {
+      DocumentFiles.downloadRoot = '';
+    }
+  }
+
+  // DOWNLOAD files survive process restart without an individual file grant.
+  // For a user-selected directory, reactivate its existing grant before opening a child.
+  private static async activateParent(uri: string): Promise<boolean> {
+    if (!uri.startsWith('file://docs/')) return false;
+    const parent = uri.substring(0, uri.lastIndexOf('/'));
+    if (parent === DocumentFiles.downloadRoot) return true;
+    const modes = await persistedModes(parent);
+    if (!modes || !(modes & READ)) return false;
+    await activate(parent, modes);
+    return true;
+  }
+
+  // https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/file-persistpermission/
+  static async chooseDirectory(context: common.UIAbilityContext): Promise<string> {
+    const options = new picker.DocumentSelectOptions();
+    options.selectMode = picker.DocumentSelectMode.FOLDER;
+    const selected = await new picker.DocumentViewPicker(context).select(options);
+    if (!selected.length) return '';
+    const uri = selected[0];
+    if (!await retain(uri, READ_WRITE)) throw new Error('Directory grant unavailable');
+    await fileIo.listFile(new fileUri.FileUri(uri).path);
+    return uri;
+  }
+
+  // DOWNLOAD returns the application directory. Only DEFAULT accepts a suggested filename.
+  // https://developer.huawei.com/consumer/cn/doc/harmonyos-guides/save-user-file/
+  static async saveNew(context: common.UIAbilityContext, directory: string, target: DocumentInfo,
+    text: string, active: () => boolean): Promise<boolean> {
+    let staged = '';
+    let writing = false;
+    try {
+      if (directory === '') {
+        const options = new picker.DocumentSaveOptions();
+        options.pickerMode = picker.DocumentPickerMode.DOWNLOAD;
+        const locations = await new picker.DocumentViewPicker(context).save(options);
+        if (!locations.length) return false;
+        directory = locations[0];
+        DocumentFiles.downloadRoot = LocalState.downloadRoot(context, directory);
+      } else {
+        await activate(directory, READ_WRITE);
+      }
+      const path = new fileUri.FileUri(directory).path;
+      if (!path || !active()) return false;
+      const temp = path + '/.marknote-' + util.generateRandomUUID() + '.tmp';
+      const file = await fileIo.open(temp, fileIo.OpenMode.CREATE | fileIo.OpenMode.READ_WRITE);
+      staged = temp;
+      writing = true;
+      try {
+        const checked = await writeVerifiedText(file.fd, text, target, AppText.text($r('app.string.write_interrupted')));
+        await fileIo.fsync(file.fd);
+        target.fingerprint = checked.fingerprint;
+        target.encoding = checked.decoded.encoding;
+        target.hasBom = checked.decoded.hasBom;
+      } finally {
+        await fileIo.close(file);
+      }
+      if (!active()) return false;
+      writing = false;
+      let name: string | null;
+      try {
+        name = await DocumentFiles.publishNewFile(staged, target.name, true);
+        if (name) staged = '';
+      } catch (error) {
+        const code = (error as BusinessError).code;
+        if (code !== 13900012 && code !== 13900001) throw error as Error;
+        // Some providers allow creation but deny moves within the same directory.
+        name = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          const candidate = allocateDocumentName(target.name, await fileIo.listFile(path));
+          if (!active()) return false;
+          const destination = path + '/' + candidate;
+          const fd = createExclusive(destination);
+          if (fd < 0) continue;
+          writing = true;
+          try {
+            await fileIo.copyFile(staged, fd);
+            await fileIo.fsync(fd);
+            fileIo.lseek(fd, 0);
+            if (await fileDigest(fd) !== target.fingerprint) {
+              throw userNotice(AppText.text($r('app.string.write_interrupted')));
+            }
+            name = candidate;
+          } finally {
+            await fileIo.close(fd);
+            if (!name) await fileIo.unlink(destination);
+          }
+          break;
+        }
+      }
+      if (!name) return false;
+      target.name = name;
+      target.uri = (directory.endsWith('/') ? directory : directory + '/') + encodeURIComponent(name);
+    } catch (error) {
+      if (writing || (error instanceof Error && error.name === 'UserNotice')) throw error as Error;
+      return false;
+    } finally {
+      if (staged) await fileIo.unlink(staged);
+    }
+    const access = await DocumentFiles.prepare(target.uri, true);
+    target.writable = access.writable;
+    target.persistent = access.persistent;
+    return true;
+  }
+
   /** Publish a closed, verified temporary file in its own directory. On conflict
    * the caller retains the temporary file and decides what to do with it. */
   static async publishNewFile(stagedPath: string, requested: string, automatic: boolean): Promise<string | null> {
@@ -134,7 +256,9 @@ export class DocumentFiles {
     try {
       // A URI may be readable through a current grant even without a persisted policy.
       // Activate any stored grant first, then let the file provider decide access.
-      await activate(uri, (await persistedModes(uri) ?? 0) & READ);
+      const read = (await persistedModes(uri) ?? 0) & READ;
+      if (read) await activate(uri, read);
+      else await DocumentFiles.activateParent(uri);
       const file = await fileIo.open(uri, fileIo.OpenMode.READ_ONLY);
       try {
         const info = await fileIo.stat(file.fd);
@@ -205,11 +329,12 @@ export class DocumentFiles {
     let stored = await persistedModes(uri);
     if (stored === null) stored = await persistedModes(uri);
     await activate(uri, stored ?? 0);
+    const directoryAccess = !((stored ?? 0) & READ) && await DocumentFiles.activateParent(uri);
     const writable = writeRequested && await canOpen(uri, fileIo.OpenMode.READ_WRITE);
     const readable = writable || await canOpen(uri, fileIo.OpenMode.READ_ONLY);
     if (!readable) throw userNotice(AppText.text($r('app.string.auth_expired')));
     // A failed query leaves the old grants unknown. Use the current grant without persisting it.
-    if (persist && stored !== null) {
+    if (persist && !directoryAccess && stored !== null) {
       const missing = (writable ? READ_WRITE : READ) & ~stored;
       if (missing !== 0 && await retain(uri, missing)) {
         access.newMode = missing;
@@ -220,7 +345,7 @@ export class DocumentFiles {
       }
     }
     access.writable = writable;
-    access.persistent = ((stored ?? 0) & READ) !== 0;
+    access.persistent = directoryAccess || ((stored ?? 0) & READ) !== 0;
     return access;
   }
 

@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "تېلېفونۇم" },
+    { "name": "folder_tablet", "value": "تاختا كومپيۇتېرىم" },
+    { "name": "default_folder", "value": "كۆڭۈلدىكى ساقلاش ئورنى" },
+    { "name": "other_folder", "value": "باشقا قىسقۇچ…" },
+    { "name": "folder_failed", "value": "قىسقۇچنى ئىشلەتكىلى بولمايدۇ، قايتا تاللاڭ." },
+    { "name": "help_folder", "value": "يېڭى ھۆججەت چۈشۈرۈش ئىچىدىكى MarkNote قىسقۇچىغا ساقلىنىدۇ. ئىسىم تەكرارلانسا نومۇر قوشۇلىدۇ. تەڭشەكتىكى ئورۇن ئۆزگىرىشى پەقەت كېيىن قۇرۇلغان ھۆججەتلەرگە كۈچكە ئىگە. ئىسىم ۋە ئورۇن تاللاش ئۈچۈن باشقا نامدا ساقلاڭ." },
     { "name": "module_desc", "value": "يازما تەھرىرلەش ۋە بىخەتەر ئالدىن كۆرۈش" },
     { "name": "EntryAbility_desc", "value": "Markdown، ساپ تېكىست، SVG ۋە LaTeX نى تورسىز تەھرىرلەش" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

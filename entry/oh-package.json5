@@ -2,5 +2,5 @@
   "name": "entry",
   "version": "1.0.0",
   "description": "Native ArkUI editor with offline ArkWeb document rendering",
-  "dependencies": {}
+  "dependencies": { "libdocument.so": "file:./src/main/cpp/types/libdocument" }
 }

@@ -4,9 +4,10 @@ import { LengthMetrics, SubHeader } from '@kit.ArkUI';
 import { pageScroll, pageScrollWithSectionHeader } from './PageScrollPolicy';
 import { SettingsGroupStyle, SettingsListRow } from './SettingsListRow';
 import { SettingsReadingFrame } from './SettingsReadingFrame';
-import { CODE_THEME_VALUES, LANGUAGE_VALUES, THEME_VALUES, codeThemeLabel, languageLabel, themeLabel } from './SettingsView';
+import { CODE_THEME_VALUES, LANGUAGE_VALUES, THEME_VALUES, codeThemeLabel, folderLabel, languageLabel, themeLabel } from './SettingsView';
 import { AppText } from '../i18n/AppText';
 import { LocalState } from '../storage/LocalState';
+import { DocumentFiles } from '../storage/DocumentFiles';
 import { cachedLicenseText, loadLicenseText, splitLicenseText } from './LicenseText';
 import { bodyText, sectionTitle } from './TextRoles';
 
@@ -73,6 +74,8 @@ export struct SettingsDetail {
   @State private licenseFailed: boolean = false;
   private licenseChunks: LicenseChunks = new LicenseChunks();
   private disposed: boolean = false;
+  @StorageLink('marknote_directory') directory: string = '';
+  private choosingDirectory: boolean = false;
   onOpen: (section: string) => void = (_section: string): void => {};
   onOpenProject: () => void = (): void => {};
   onOpenPrivacyPolicy: () => void = (): void => {};
@@ -94,6 +97,22 @@ export struct SettingsDetail {
 
   aboutToDisappear(): void {
     this.disposed = true;
+  }
+
+  private async changeDirectory(reset: boolean): Promise<void> {
+    const host = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    if (!host || this.choosingDirectory) return;
+    this.choosingDirectory = true;
+    try {
+      const uri = reset ? '' : await DocumentFiles.chooseDirectory(host);
+      if (this.disposed || (!reset && !uri)) return;
+      LocalState.setDocumentDirectory(host, uri);
+      this.directory = uri;
+    } catch {
+      if (!this.disposed) this.getUIContext().getPromptAction().showToast({ message: $r('app.string.folder_failed') });
+    } finally {
+      this.choosingDirectory = false;
+    }
   }
 
   private isLicenseSection(): boolean {
@@ -180,6 +199,7 @@ export struct SettingsDetail {
       Column({ space: this.section === 'help' ? $r('sys.float.padding_level16') : $r('sys.float.padding_level8') }) {
         if (this.section === 'help') {
           this.HelpSection($r('app.string.help_open_title'), $r('app.string.help_open_body'))
+          this.HelpSection($r('app.string.default_folder'), $r('app.string.help_folder'))
           this.HelpSection($r('app.string.help_edit_title'), $r('app.string.help_edit_body'))
           this.HelpSection($r('app.string.help_format_title'), $r('app.string.help_format_body'))
           this.HelpSection($r('app.string.help_draft_title'), $r('app.string.help_draft_body'))
@@ -225,7 +245,19 @@ export struct SettingsDetail {
 
   build() {
     List({ scroller: this.scroller }) {
-      if (this.section === 'appearance') {
+      if (this.section === 'default-folder') {
+        ListItemGroup({ style: ListItemGroupStyle.CARD }) {
+          SettingsListRow({ title: folderLabel('', true), selected: !this.directory,
+            onSelect: (): void => { if (this.directory) void this.changeDirectory(true); } })
+          if (this.directory) {
+            SettingsListRow({ title: folderLabel(this.directory, true), selected: true })
+          }
+          if (canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
+            SettingsListRow({ title: $r('app.string.other_folder'), showArrow: true,
+              onSelect: (): void => { void this.changeDirectory(false); } })
+          }
+        }.attributeModifier(this.groupStyle)
+      } else if (this.section === 'appearance') {
         ListItemGroup({ style: ListItemGroupStyle.CARD }) {
           // 键固定为选项本身。主题变化时只更新选中状态，不重建这三行。
           // https://developer.huawei.com/consumer/cn/doc/harmonyos-references/ts-rendering-control-foreach

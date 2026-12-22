@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "我的手机" },
+    { "name": "folder_tablet", "value": "我的平板" },
+    { "name": "default_folder", "value": "默认保存位置" },
+    { "name": "other_folder", "value": "其他文件夹…" },
+    { "name": "folder_failed", "value": "无法使用该文件夹，请重新选择" },
+    { "name": "help_folder", "value": "新文稿默认保存到下载目录中的 MarkNote 文件夹。重名时会自动添加编号。在“设置 > 默认保存位置”中选择“其他文件夹…”可更改位置，选择 MarkNote 可切回。更改只影响之后新建的文稿。要单独选择文件名和位置，请使用“另存为”。" },
     { "name": "module_desc", "value": "原生文稿编辑与安全预览" },
     { "name": "EntryAbility_desc", "value": "离线编辑 Markdown、纯文本、SVG 和 LaTeX 文稿" },
     { "name": "EntryAbility_label", "value": "MarkNote" },

@@ -9,6 +9,8 @@ import { TextEncoding } from './TextEncoding';
 
 /** The one open document. DocumentView mirrors these fields into ArkUI state. */
 export class DocumentSession {
+  /** Undefined for existing files. An empty value selects the app download folder on first save. */
+  newDirectory?: string;
   id: number = 0;
   revision: number = 0;
   /** 'idle', 'save', or 'delete'. A second file operation waits until this returns to idle. */
@@ -130,7 +132,7 @@ export class DocumentService {
   }
 
   /** Drop the previous recovery file before publishing another session. */
-  static async startNew(id: string): Promise<boolean> {
+  static async startNew(id: string, directory: string): Promise<boolean> {
     if (DocumentService.session.fileOperation !== 'idle') return false;
     if (!await DocumentService.abandonCurrentRecovery()) return false;
     if (DocumentService.session.fileOperation !== 'idle') return false;
@@ -140,6 +142,7 @@ export class DocumentService {
     info.formatId = format.id;
     const session = new DocumentSession(DocumentService.allocateId());
     session.info = info;
+    session.newDirectory = directory;
     session.source = format.starter;
     session.savedText = '';
     session.editing = true;
@@ -268,6 +271,7 @@ export class DocumentService {
     }
     const session = new DocumentSession(DocumentService.allocateId());
     session.info = info;
+    if (!info.uri) session.newDirectory = draft.newDirectory;
     session.source = draft.text;
     session.savedText = restoredBaseline;
     if (info.newline === 'mixed') {
@@ -299,7 +303,8 @@ export class DocumentService {
     return true;
   }
 
-  static async save(context: common.UIAbilityContext, asNewFile: boolean): Promise<SaveResult> {
+  static async save(context: common.UIAbilityContext, asNewFile: boolean,
+    onFolderUnavailable: () => void): Promise<SaveResult> {
     const result = new SaveResult();
     const session = DocumentService.session;
     result.sessionId = session.id;
@@ -322,38 +327,48 @@ export class DocumentService {
     const oldPendingText = session.pendingWriteText;
     const oldPendingUri = session.pendingWriteUri;
     try {
-      let saveAs = asNewFile || previous.uri.length === 0 || !previous.writable;
-      let uri = saveAs ? '' : previous.uri;
-      if (uri.length === 0) {
-        uri = await DocumentFiles.chooseSave(context, previous.name);
-        if (uri.length === 0 || DocumentService.session !== session || !session.editing) return result;
-        saveAs = true;
-      }
-      if (DocumentService.session !== session || !session.editing) return result;
-      const access = await DocumentFiles.prepare(uri, true);
-      if (DocumentService.session !== session || !session.editing) return result;
-      if (!access.writable) throw userNotice(AppText.text($r('app.string.no_write_permission')));
       const target = copyInfo(previous);
-      target.uri = uri;
-      target.writable = true;
-      target.persistent = access.persistent;
       target.lineEndings = snapshotEndings;
-      const prepared = await DocumentFiles.prepareWrite(context.cacheDir, target, snapshot);
-      try {
-        if (DocumentService.session !== session || !session.editing) return result;
-        session.writeUncertain = true;
-        session.pendingWriteText = snapshot;
-        session.pendingWriteUri = uri;
-        checkpointPrepared = true;
+      let published = false;
+      if (!asNewFile && !previous.uri && session.newDirectory !== undefined && !oldUncertain) {
         await DocumentService.checkpointRecovery(session, baseline, previous);
+        const active = (): boolean => DocumentService.session === session && session.editing;
+        published = await DocumentFiles.saveNew(context, session.newDirectory, target, snapshot, active);
+        if (!active()) return result;
+        if (!published) onFolderUnavailable();
+      }
+      if (!published) {
+        const saveAs = asNewFile || previous.uri.length === 0 || !previous.writable;
+        let uri = saveAs ? '' : previous.uri;
+        if (uri.length === 0) {
+          uri = await DocumentFiles.chooseSave(context, previous.name);
+          if (uri.length === 0 || DocumentService.session !== session || !session.editing) return result;
+        }
         if (DocumentService.session !== session || !session.editing) return result;
-        const sameTarget = previous.uri.length > 0 && uri === previous.uri;
-        await DocumentFiles.write(target, !saveAs || sameTarget, prepared,
-          (): void => { writeStarted = true; });
-      } finally {
-        await prepared.close();
+        const access = await DocumentFiles.prepare(uri, true);
+        if (DocumentService.session !== session || !session.editing) return result;
+        if (!access.writable) throw userNotice(AppText.text($r('app.string.no_write_permission')));
+        target.uri = uri;
+        target.writable = true;
+        target.persistent = access.persistent;
+        const prepared = await DocumentFiles.prepareWrite(context.cacheDir, target, snapshot);
+        try {
+          if (DocumentService.session !== session || !session.editing) return result;
+          session.writeUncertain = true;
+          session.pendingWriteText = snapshot;
+          session.pendingWriteUri = uri;
+          checkpointPrepared = true;
+          await DocumentService.checkpointRecovery(session, baseline, previous);
+          if (DocumentService.session !== session || !session.editing) return result;
+          const sameTarget = previous.uri.length > 0 && uri === previous.uri;
+          await DocumentFiles.write(target, !saveAs || sameTarget, prepared,
+            (): void => { writeStarted = true; });
+        } finally {
+          await prepared.close();
+        }
       }
       if (DocumentService.session !== session || !session.editing || session.fileOperation !== 'save') return result;
+      session.newDirectory = undefined;
       const resolved = FormatRegistry.resolve(target.name, '', true);
       if (resolved !== null) target.formatId = resolved.id;
       session.info = target;
@@ -538,6 +553,7 @@ export class DocumentService {
     data.writeUncertain = session.writeUncertain;
     data.pendingWriteText = session.pendingWriteText;
     data.pendingWriteUri = session.pendingWriteUri;
+    data.newDirectory = session.newDirectory;
     const shot = new DraftSnapshot();
     shot.sessionId = session.id;
     shot.revision = session.revision;

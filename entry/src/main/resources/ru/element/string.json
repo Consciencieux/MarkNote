@@ -1,5 +1,11 @@
 {
   "string": [
+    { "name": "folder_phone", "value": "Мой телефон" },
+    { "name": "folder_tablet", "value": "Мой планшет" },
+    { "name": "default_folder", "value": "Папка для сохранения" },
+    { "name": "other_folder", "value": "Другая папка…" },
+    { "name": "folder_failed", "value": "Папка недоступна. Выберите другую." },
+    { "name": "help_folder", "value": "По умолчанию новые документы сохраняются в папке MarkNote в загрузках. При совпадении имён добавляется номер. Изменения в разделе «Настройки > Папка для сохранения» применяются только к новым документам. Чтобы выбрать имя и папку, нажмите «Сохранить как»." },
     { "name": "module_desc", "value": "Редактирование документов и безопасный просмотр на устройстве" },
     { "name": "EntryAbility_desc", "value": "Офлайн-редактирование Markdown, текста, SVG и LaTeX" },
     { "name": "EntryAbility_label", "value": "MarkNote" },
