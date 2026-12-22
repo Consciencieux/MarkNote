@@ -1,4 +1,5 @@
 import { AppText } from '../i18n/AppText';
+import { allocateDocumentName } from './DocumentName';
 
 /**
  * Static format table. Adding a format is a new entry plus a preview renderer, not a page edit.
@@ -249,8 +250,8 @@ export class FormatRegistry {
     return AppText.text(format.sheetTitle);
   }
 
-  static defaultName(format: DocumentFormat): string {
-    return AppText.text(format.defaultFilename);
+  static defaultName(format: DocumentFormat, entries: string[] = []): string {
+    return allocateDocumentName(AppText.text(format.defaultFilename), entries);
   }
 
   static openFilters(): string[] {

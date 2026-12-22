@@ -16,7 +16,7 @@ export class DocumentInfo {
   formatId: string = '';
   /** Granted by opening the file, not inferred from the URI text. */
   writable: boolean = false;
-  /** Persisted file grant that can be activated on a later launch. */
+  /** Access survives restart through a file grant, a folder grant or the app download directory. */
   persistent: boolean = false;
 }
 
@@ -50,6 +50,7 @@ export class RecentDocument {
 }
 
 export class RecoveryData {
+  newDirectory?: string;
   editedEndings?: string;
   name: string = AppText.text($r('app.string.file_untitled_md'));
   uri: string = '';

@@ -148,6 +148,7 @@ struct Index {
 
   private async initialize(): Promise<void> {
     if (!this.context) return;
+    DocumentFiles.initializeDirectories(this.context);
     DocumentService.initializeRecovery(this.context);
     this.readVersion();
     const sortEpoch = this.sortEpoch;
@@ -557,7 +558,15 @@ struct Index {
   }
 
   private async startNew(kind: string): Promise<void> {
-    if (!await DocumentService.startNew(kind)) return;
+    if (!this.context) return;
+    let directory = '';
+    try {
+      directory = LocalState.documentDirectory(this.context);
+    } catch {
+      this.toast($r('app.string.settings_read_failed'));
+      return;
+    }
+    if (!await DocumentService.startNew(kind, directory)) return;
     this.presentOpened();
   }
 

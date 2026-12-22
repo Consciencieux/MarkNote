@@ -607,14 +607,15 @@ export struct DocumentView {
   private async saveFile(asNewFile: boolean): Promise<boolean> {
     if (!this.context || this.saving || this.deleting) return false;
     if (!asNewFile && this.info.uri.length > 0 && !this.info.writable) {
-      this.offerSaveCopy(this.uiText($r('app.string.save_copy_readonly')));
+      this.offerSaveCopy(this.uiText($r('app.string.save_prompt_readonly')));
       return false;
     }
     const owner = DocumentService.current();
     this.saving = true;
     try {
       if (!await this.flushEditor() || DocumentService.current() !== owner || !owner.editing) return false;
-      const result = await DocumentService.save(this.context, asNewFile);
+      const result = await DocumentService.save(this.context, asNewFile,
+        (): void => this.toast($r('app.string.folder_failed')));
       if (DocumentService.current() !== owner || !owner.editing) return false;
       this.syncFromService();
       if (!result.saved) return false;
@@ -627,7 +628,7 @@ export struct DocumentView {
     } catch (error) {
       if (DocumentService.current() !== owner || !owner.editing) return false;
       if (!asNewFile && this.info.uri.length > 0) {
-        this.offerSaveCopy(this.uiFormat($r('app.string.save_failed_copy'), shownDetail(error)));
+        this.offerSaveCopy(this.uiFormat($r('app.string.save_failed'), shownDetail(error)));
       } else {
         this.toast(this.uiFormat($r('app.string.save_failed'), shownDetail(error)));
       }

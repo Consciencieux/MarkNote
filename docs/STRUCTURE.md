@@ -8,6 +8,7 @@ marknote/
 ├── entry/                            HarmonyOS 应用模块
 │   └── src/main/
 │       ├── module.json5              Ability、文件关联和权限
+│       ├── cpp/                      通过 N-API 提供文件排他创建
 │       ├── ets/
 │       │   ├── entryability/         应用启动及系统文件打开入口
 │       │   ├── pages/                首页、文稿、设置及公共界面组件
@@ -58,7 +59,7 @@ marknote/
 | Markdown 网页链接 | `pages/DocumentPreviewView.ets`、`pages/DocumentView.ets`，以及仓库根目录下的 `renderer/src/renderers/external-link.ts`、`renderer/src/preview-link-message.ts` |
 | 文稿分享 | `document/DocumentShare.ets`、`pages/DocumentMenus.ets` |
 | 文件编码与换行 | `document/TextEncoding.ets` |
-| 格式注册与文件关联 | `document/FormatRegistry.ets`，仓库根目录下的 `entry/src/main/module.json5` 和 `renderer/src/renderers/` |
+| 格式注册、文稿命名与文件关联 | `document/FormatRegistry.ets`、`document/DocumentName.ts`，仓库根目录下的 `entry/src/main/module.json5` 和 `renderer/src/renderers/` |
 | LaTeX 图形预览 | 仓库根目录 `renderer/src/renderers/` 下的 `tex.ts`、`tikz-preview.ts` 和 `tikz.worker.ts` |
 | 预览行为与样式 | 仓库根目录下的 `renderer/src/main.ts`、`renderer/src/renderers/` 和 `renderer/src/styles.css` |
 

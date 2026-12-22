@@ -43,6 +43,7 @@ export async function writeDraftFile(stream: fileIo.WriteStream, draft: Recovery
   info.persistent = draft.persistent;
   info.writeUncertain = draft.writeUncertain;
   info.pendingWriteUri = draft.pendingWriteUri;
+  info.newDirectory = draft.newDirectory;
   const bodies: string[] = [];
   const fields: number[] = [];
   const values = [draft.text, draft.savedText, draft.pendingWriteText, draft.lineEndings];
