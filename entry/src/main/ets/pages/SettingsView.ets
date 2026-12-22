@@ -113,6 +113,8 @@ export struct SettingsView {
           showArrow: true,
           onSelect: (): void => this.onOpen('appearance')
         })
+        SettingsListRow({ title: $r('app.string.settings_code_theme'), value: codeThemeLabel(this.codeTheme),
+          showArrow: true, onSelect: (): void => this.onOpen('code-theme') })
         // 切换界面语言时重新读取语言行的资源。
         ForEach([this.language], (choice: string) => {
           SettingsListRow({
@@ -124,8 +126,6 @@ export struct SettingsView {
         }, (choice: string) => choice)
       }.attributeModifier(this.groupStyle)
       ListItemGroup({ style: ListItemGroupStyle.CARD }) {
-        SettingsListRow({ title: $r('app.string.settings_code_theme'), value: codeThemeLabel(this.codeTheme),
-          showArrow: true, onSelect: (): void => this.onOpen('code-theme') })
         if (this.directory || canIUse('SystemCapability.FileManagement.UserFileService.FolderSelection')) {
           SettingsListRow({ title: $r('app.string.default_folder'),
             value: folderLabel(this.directory, false),
